@@ -1,0 +1,160 @@
+#include "style/DaveyStyle.h"
+
+#include <QApplication>
+#include <QCoreApplication>
+#include <QMenu>
+#include <QPixmap>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QStyleFactory>
+#include <QStyleOptionButton>
+#include <QStyleOptionMenuItem>
+#include <QStyleOptionSlider>
+#include <QtTest>
+
+class DaveyStyleTest : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QCoreApplication::addLibraryPath(QStringLiteral(DAVEY_PLUGIN_DIR));
+    }
+
+    void directInstantiation()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.objectName(), QStringLiteral("davey"));
+        QVERIFY(style.baseStyle() != nullptr);
+    }
+
+    void pluginDiscoveryAndCreation()
+    {
+        const QStringList keys = QStyleFactory::keys();
+        QVERIFY2(keys.contains(QStringLiteral("davey"), Qt::CaseInsensitive),
+                 qPrintable(QStringLiteral("Available styles: %1").arg(keys.join(QStringLiteral(", ")))));
+
+        std::unique_ptr<QStyle> style(QStyleFactory::create(QStringLiteral("davey")));
+        QVERIFY(style != nullptr);
+        QCOMPARE(style->objectName(), QStringLiteral("davey"));
+    }
+
+    void basicMetricsAndPolish()
+    {
+        davey::DaveyStyle style;
+        QPushButton button(QStringLiteral("Test"));
+        button.setStyle(&style);
+
+        style.polish(&button);
+        const int margin = style.pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, &button);
+        QVERIFY(margin >= 0);
+
+        QStyleOptionButton option;
+        option.initFrom(&button);
+        const QSize size = style.sizeFromContents(QStyle::CT_PushButton, &option, QSize(80, 24), &button);
+        QVERIFY(size.isValid());
+
+        style.unpolish(&button);
+    }
+
+    void menuMetricsSizingAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuHMargin), 5);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuVMargin), 5);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuPanelWidth), 1);
+
+        QMenu menu(QStringLiteral("File"));
+        menu.setStyle(&style);
+        style.polish(&menu);
+        QVERIFY(menu.testAttribute(Qt::WA_TranslucentBackground));
+
+        QAction *openAction = menu.addAction(QStringLiteral("Open\tCtrl+O"));
+        openAction->setCheckable(true);
+        openAction->setChecked(true);
+        menu.addSeparator();
+        menu.addSection(QStringLiteral("Recent"));
+        QMenu *sub = menu.addMenu(QStringLiteral("Export"));
+        sub->addAction(QStringLiteral("PDF"));
+
+        QStyleOptionMenuItem itemOpt;
+        itemOpt.initFrom(&menu);
+        itemOpt.menuItemType = QStyleOptionMenuItem::Normal;
+        itemOpt.text = QStringLiteral("Open\tCtrl+O");
+        const QSize itemSize = style.sizeFromContents(QStyle::CT_MenuItem, &itemOpt, QSize(100, 16), &menu);
+        QVERIFY(itemSize.height() >= 24);
+
+        QStyleOptionMenuItem sepOpt;
+        sepOpt.initFrom(&menu);
+        sepOpt.menuItemType = QStyleOptionMenuItem::Separator;
+        const QSize sepSize = style.sizeFromContents(QStyle::CT_MenuItem, &sepOpt, QSize(100, 4), &menu);
+        QCOMPARE(sepSize.height(), 11);
+
+        QStyleOptionMenuItem headerOpt;
+        headerOpt.initFrom(&menu);
+        headerOpt.menuItemType = QStyleOptionMenuItem::Separator;
+        headerOpt.text = QStringLiteral("Recent");
+        const QSize headerSize = style.sizeFromContents(QStyle::CT_MenuItem, &headerOpt, QSize(100, 16), &menu);
+        QVERIFY(headerSize.height() >= 24);
+
+        // Render menu onto a pixmap to exercise PE_PanelMenu and CE_MenuItem
+        menu.adjustSize();
+        QPixmap canvas(menu.size());
+        canvas.fill(Qt::transparent);
+        menu.render(&canvas);
+        QVERIFY(!canvas.isNull());
+
+        style.unpolish(&menu);
+        QVERIFY(!menu.testAttribute(Qt::WA_TranslucentBackground));
+    }
+
+    void scrollBarMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_ScrollBarExtent), 12);
+
+        QScrollBar vBar(Qt::Vertical);
+        vBar.setStyle(&style);
+        vBar.setRange(0, 100);
+        vBar.setPageStep(25);
+        vBar.resize(12, 120);
+
+        QStyleOptionSlider vOpt;
+        vOpt.initFrom(&vBar);
+        vOpt.orientation = Qt::Vertical;
+        vOpt.minimum = 0;
+        vOpt.maximum = 100;
+        vOpt.pageStep = 25;
+        vOpt.sliderPosition = 20;
+        vOpt.subControls = QStyle::SC_All;
+
+        QVERIFY(style.subControlRect(QStyle::CC_ScrollBar, &vOpt, QStyle::SC_ScrollBarAddLine, &vBar).isEmpty());
+        QVERIFY(style.subControlRect(QStyle::CC_ScrollBar, &vOpt, QStyle::SC_ScrollBarSubLine, &vBar).isEmpty());
+        QCOMPARE(style.subControlRect(QStyle::CC_ScrollBar, &vOpt, QStyle::SC_ScrollBarGroove, &vBar), vBar.rect());
+
+        const QRect vSlider = style.subControlRect(QStyle::CC_ScrollBar, &vOpt, QStyle::SC_ScrollBarSlider, &vBar);
+        QVERIFY(vSlider.isValid());
+        QCOMPARE(vSlider.width(), 12);
+        QVERIFY(vSlider.height() > 0 && vSlider.height() < 120);
+
+        QPixmap vCanvas(vBar.size());
+        vCanvas.fill(Qt::transparent);
+        vBar.render(&vCanvas);
+        QVERIFY(!vCanvas.isNull());
+
+        QScrollBar hBar(Qt::Horizontal);
+        hBar.setStyle(&style);
+        hBar.setRange(0, 100);
+        hBar.setPageStep(25);
+        hBar.resize(120, 12);
+
+        QPixmap hCanvas(hBar.size());
+        hCanvas.fill(Qt::transparent);
+        hBar.render(&hCanvas);
+        QVERIFY(!hCanvas.isNull());
+    }
+};
+
+QTEST_MAIN(DaveyStyleTest)
+#include "DaveyStyleTest.moc"
