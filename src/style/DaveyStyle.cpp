@@ -14,6 +14,7 @@
 #include "style/controls/TabBarStyle.h"
 #include "style/controls/TitleBarStyle.h"
 #include "style/controls/ToolBarStyle.h"
+#include "style/controls/WindowStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
 
@@ -245,6 +246,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::dockWidgetPixelMetric(metric, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::windowPixelMetric(metric, handled);
     if (handled) {
         return value;
     }
@@ -497,6 +503,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_FrameDockWidget:
         controls::drawDockWidgetFrame(option, painter);
+        return;
+    case PE_FrameWindow:
+        controls::drawWindowFrame(option, painter);
         return;
     case PE_PanelTipLabel:
         controls::drawTooltipPanel(option, painter);

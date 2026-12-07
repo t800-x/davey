@@ -25,6 +25,8 @@ add_library(davey_style STATIC
     style/controls/TitleBarStyle.cpp
     style/controls/ToolBarStyle.h
     style/controls/ToolBarStyle.cpp
+    style/controls/WindowStyle.h
+    style/controls/WindowStyle.cpp
     style/controls/ButtonStyle.h
     style/controls/ButtonStyle.cpp
     style/controls/CheckBoxStyle.h

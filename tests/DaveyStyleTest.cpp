@@ -19,6 +19,7 @@
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
+#include <QStyleOptionFrame>
 #include <QStyleOptionGroupBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
@@ -722,6 +723,26 @@ private Q_SLOTS:
         toolBar.render(&toolPainter);
         toolPainter.end();
         QVERIFY(!toolCanvas.isNull());
+    }
+
+    void windowMetricsAndFrame()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_MdiSubWindowFrameWidth), 1);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MdiSubWindowMinimizedWidth), 196);
+
+        QWidget host;
+        QStyleOptionFrame option;
+        option.initFrom(&host);
+        option.rect = QRect(0, 0, 200, 120);
+        option.state |= QStyle::State_Active;
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawPrimitive(QStyle::PE_FrameWindow, &option, &painter, &host);
+        painter.end();
+        QVERIFY(!canvas.isNull());
     }
 };
 

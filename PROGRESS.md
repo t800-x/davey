@@ -29,7 +29,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `segmented-controls.md` | `QTabBar` | done |
 | `menu-bar-and-dock.md` | `CE_MenuBarItem` | done (dock n/a) |
 | `titlebars-and-toolbars.md` | `QToolBar`, `CC_TitleBar` | done (partial) |
-| `windows.md` | `CC_TitleBar`, window frames | pending |
+| `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | pending |
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
 | `popovers.md` | tooltip/popup panels | pending |
@@ -505,3 +505,26 @@ compositor effects.
 
 Verification: `titleBarAndToolBarMetricsAndPainting` test and off-screen
 light/dark renders of a toolbar and an `QMdiSubWindow`.
+
+### Windows (`windows.md`)
+
+The document describes full window chrome (`15-16px` squircles, large drop
+shadows, glass sidebars, unified titlebar/toolbar layouts). Most of this is
+owned by the compositor/window manager or is a composition of controls, not a
+QStyle element. What QStyle can express is implemented:
+
+- `QMdiSubWindow` frame (`PE_FrameWindow`, which Qt draws itself):
+  `1px rgba(255,255,255,0.2)` border in dark active windows (the only border
+  the reference defines), 10px squircle radius. Light and inactive windows
+  have no border in the reference.
+- `PM_MdiSubWindowFrameWidth = 1`, `PM_MdiSubWindowMinimizedWidth = 196`.
+- The MDI title bar is the `CC_TitleBar` implementation from the previous
+  commit (24px, 10px traffic lights, centered 11px title).
+- Sidebar/pane colors are palette roles and are handled by the colors and
+  sidebars work; the window material blur is a compositor effect.
+
+Documented as not expressible in QStyle: top-level window rounding,
+shadows, blur/materials, and the unified titlebar/toolbar composition (which
+apps build from `QToolBar`, `QTabBar`, etc. - all styled individually).
+
+Verification: `windowMetricsAndFrame` test.
