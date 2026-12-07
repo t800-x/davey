@@ -22,6 +22,8 @@
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
+#include <QStyleOptionTab>
+#include <QTabBar>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -577,6 +579,50 @@ private Q_SLOTS:
         canvas.fill(Qt::transparent);
         QPainter painter(&canvas);
         style.drawComplexControl(QStyle::CC_SpinBox, &option, &painter, &spin);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+    }
+
+    void segmentedControlSizingAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_TabBarTabHSpace), 0);
+        QCOMPARE(style.pixelMetric(QStyle::PM_TabBarTabOverlap), 0);
+
+        QTabBar bar;
+        bar.setStyle(&style);
+        bar.addTab(QStringLiteral("One"));
+        bar.addTab(QStringLiteral("Two"));
+        bar.addTab(QStringLiteral("Three"));
+        bar.setCurrentIndex(1);
+        bar.resize(240, 24);
+
+        QStyleOptionTab option;
+        option.initFrom(&bar);
+        option.rect = QRect(0, 0, 80, 24);
+        option.text = QStringLiteral("One");
+        option.shape = QTabBar::RoundedNorth;
+        option.position = QStyleOptionTab::Beginning;
+        option.selectedPosition = QStyleOptionTab::NotAdjacent;
+        option.tabIndex = 0;
+
+        const QSize size = style.sizeFromContents(QStyle::CT_TabBarTab, &option, QSize(10, 10), &bar);
+        QCOMPARE(size.height(), 24);
+        QVERIFY(size.width() >= 30);
+
+        const QRect textRect = style.subElementRect(QStyle::SE_TabBarTabText, &option, &bar);
+        QVERIFY(option.rect.contains(textRect));
+
+        QPixmap canvas(bar.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawControl(QStyle::CE_TabBarTab, &option, &painter, &bar);
+        option.rect = QRect(80, 0, 80, 24);
+        option.position = QStyleOptionTab::Middle;
+        option.selectedPosition = QStyleOptionTab::PreviousIsSelected;
+        option.state |= QStyle::State_Selected;
+        option.tabIndex = 1;
+        style.drawControl(QStyle::CE_TabBarTab, &option, &painter, &bar);
         painter.end();
         QVERIFY(!canvas.isNull());
     }

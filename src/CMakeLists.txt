@@ -17,6 +17,8 @@ add_library(davey_style STATIC
     style/controls/SpinBoxStyle.cpp
     style/controls/SwitchStyle.h
     style/controls/SwitchStyle.cpp
+    style/controls/TabBarStyle.h
+    style/controls/TabBarStyle.cpp
     style/controls/ButtonStyle.h
     style/controls/ButtonStyle.cpp
     style/controls/CheckBoxStyle.h

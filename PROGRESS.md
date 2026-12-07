@@ -26,7 +26,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `progress-indicators.md` | `CE_ProgressBar*` | done |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | done |
 | `steppers.md` | `CC_SpinBox` | done |
-| `segmented-controls.md` | `QTabBar` | pending |
+| `segmented-controls.md` | `QTabBar` | done |
 | `menu-bar-and-dock.md` | `CE_MenuBarItem`, dock widgets | pending |
 | `titlebars-and-toolbars.md` | `QToolBar`, title bars | pending |
 | `windows.md` | `CC_TitleBar`, window frames | pending |
@@ -392,3 +392,44 @@ Works for `QSpinBox`, `QDoubleSpinBox`, `QDateTimeEdit`, `QTimeEdit` and
 
 Verification: `spinBoxMetricsRectsAndPainting` test and off-screen light/dark
 renders of all tiers, disabled, plus/minus and double spin boxes.
+
+### Segmented controls (`segmented-controls.md`)
+
+QtWidgets has no segmented control; `QTabBar` is the closest one-of-N control,
+so it is rendered as a segmented control (a `QTabWidget`'s tab bar shares it).
+
+Per-tier metrics (height / radius / minimum segment width / text padding):
+
+| tier | height | radius | min width | h-pad |
+| --- | --- | --- | --- | --- |
+| 1 Mn | 16 | 4 | 23 | 4 |
+| 2 Sm | 20 | 5 | 26 | 5 |
+| 3 Rg | 24 | 6 | 30 | 6 |
+| 4 Lg | 28 | pill | 34 | 8 |
+| 5 XL | 36 | pill | 38 | 10 |
+
+- Container: `8%` overlay (light black / dark white); over-glass
+  `0.12 + 0.07` light / `0.12 + 0.05` dark. One rounded container spans the
+  whole tab bar (each segment is clipped to its slice, so the union is exact).
+- Segment (tab):
+  - selected + active window: accent + `4%` white dark / `3%` black light;
+  - selected + inactive window: `13%` neutral overlay;
+  - selected + pressed: accent + `14%` overlay;
+  - selected + disabled: accent + `4%` at `45%` opacity (active window) or
+    `6%` neutral (inactive);
+  - unselected + pressed: `16%` overlay;
+  - unselected idle: transparent.
+- Separator: 1px line between unselected neighbours, height
+  `10/12/14/18/20`, `10%` overlay; suppressed next to the selected segment
+  (uses `QStyleOptionTab::selectedPosition`).
+- Label: Medium at the tier size, centered, primary ink; white on an accent
+  segment; `25%` when disabled. Icons are drawn before the text.
+- `PM_TabBarTabHSpace/VSpace/Overlap/BaseHeight/BaseOverlap` are 0 because
+  `CT_TabBarTab` is fully computed by the module; `PE_FrameTabBarBase` draws
+  nothing.
+
+Not expressible: the container's material/blur and the segment's inner glass
+shadows. Documented.
+
+Verification: `segmentedControlSizingAndPainting` test and off-screen
+light/dark renders of duo/trio/quintuple groups across all tiers.

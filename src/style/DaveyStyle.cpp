@@ -10,6 +10,7 @@
 #include "style/controls/SliderStyle.h"
 #include "style/controls/SpinBoxStyle.h"
 #include "style/controls/SwitchStyle.h"
+#include "style/controls/TabBarStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
 
@@ -220,6 +221,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::tabBarPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -360,6 +366,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    {
+        bool handled = false;
+        const QSize result = controls::tabBarSizeFromContents(type, option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -398,6 +412,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
         return rect;
     }
 
+    rect = controls::tabBarSubElementRect(element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
     return QProxyStyle::subElementRect(element, option, widget);
 }
 
@@ -432,6 +451,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_FrameGroupBox:
         controls::drawGroupBoxPanel(option, painter);
+        return;
+    case PE_FrameTabBarBase:
+        // Segmented controls have no base line; the container fill covers it.
         return;
     case PE_PanelTipLabel:
         controls::drawTooltipPanel(option, painter);
@@ -525,6 +547,15 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_ComboBoxLabel:
         controls::drawComboBoxLabel(this, option, painter, widget);
+        return;
+    case CE_TabBarTab:
+        controls::drawTabBarTab(this, option, painter, widget);
+        return;
+    case CE_TabBarTabShape:
+        controls::drawTabBarTabShape(this, option, painter, widget);
+        return;
+    case CE_TabBarTabLabel:
+        controls::drawTabBarTabLabel(this, option, painter, widget);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
