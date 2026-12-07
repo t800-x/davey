@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QGroupBox>
 #include <QLabel>
@@ -15,6 +16,7 @@
 #include <QSlider>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
+#include <QStyleOptionComboBox>
 #include <QStyleOptionGroupBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
@@ -492,6 +494,47 @@ private Q_SLOTS:
         style.drawControl(QStyle::CE_ProgressBar, &circularOption, &circularPainter, &circular);
         circularPainter.end();
         QVERIFY(!circularCanvas.isNull());
+    }
+
+    void comboBoxMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_ComboBoxFrameWidth), 1);
+
+        QComboBox combo;
+        combo.setStyle(&style);
+        combo.addItems({QStringLiteral("One"), QStringLiteral("Two")});
+        combo.resize(120, 24);
+
+        QStyleOptionComboBox option;
+        option.initFrom(&combo);
+        option.rect = QRect(0, 0, 120, 24);
+        option.currentText = QStringLiteral("One");
+        option.editable = false;
+        option.frame = true;
+
+        const QRect editField =
+            style.subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, &combo);
+        const QRect arrow =
+            style.subControlRect(QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, &combo);
+        QCOMPARE(arrow.width(), 28);
+        QCOMPARE(editField.width(), 120 - 28);
+        QCOMPARE(arrow.right(), option.rect.right());
+
+        QCOMPARE(style.hitTestComplexControl(QStyle::CC_ComboBox, &option, arrow.center(), &combo),
+                 QStyle::SC_ComboBoxArrow);
+        QCOMPARE(style.hitTestComplexControl(QStyle::CC_ComboBox, &option, editField.center(), &combo),
+                 QStyle::SC_ComboBoxEditField);
+
+        QCOMPARE(style.sizeFromContents(QStyle::CT_ComboBox, &option, QSize(80, 14), &combo).height(), 24);
+
+        QPixmap canvas(combo.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawComplexControl(QStyle::CC_ComboBox, &option, &painter, &combo);
+        style.drawControl(QStyle::CE_ComboBoxLabel, &option, &painter, &combo);
+        painter.end();
+        QVERIFY(!canvas.isNull());
     }
 };
 

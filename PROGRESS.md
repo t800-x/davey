@@ -24,7 +24,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | done |
 | `sliders.md` | `CC_Slider` | done |
 | `progress-indicators.md` | `CE_ProgressBar*` | done |
-| `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | pending |
+| `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | done |
 | `steppers.md` | `CC_SpinBox` | pending |
 | `segmented-controls.md` | `QTabBar` | pending |
 | `menu-bar-and-dock.md` | `CE_MenuBarItem`, dock widgets | pending |
@@ -323,3 +323,37 @@ multi-layer inner shadows of the ring. Documented.
 Verification: `progressBarMetricsRectsAndPainting` test and off-screen
 light/dark renders of determinate/indeterminate, horizontal/vertical, text,
 disabled, circular ring and spinner.
+
+### Combo boxes (`combo-boxes.md`)
+
+Per-tier metrics (height / field radius / menu button width / button bg
+inset / button bg radius / label):
+
+| tier | height | radius | arrow width | bg inset | bg radius | label |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 Mn | 16 | 4 | 20 | 2 | 2.5 | 9px Bold |
+| 2 Sm | 20 | 5 | 24 | 2 | 3.5 | 10px Bold |
+| 3 Rg | 24 | 6 | 28 | 2 | 4.5 | 10px Bold |
+| 4 Lg | 28 | 7 | 28 | 2 | 5.5 | 12.5px Bold |
+| 5 XL | 36 | 9 | 36 | 3 | 6.5 | 13px Bold |
+
+- Field: same material as the standalone text field (Base fill, `5%` black /
+  `4%` white hairline border, disabled at half alpha), squircle radius.
+- Menu button background inside the arrow area: idle `rgba(0,0,0,0.08)` light
+  / `rgba(255,255,255,0.07)` dark, pressed `0.16`, disabled `0.04`.
+- Chevron: down chevron in the label ink (`rgba(0,0,0,0.85)` light,
+  `#FFFFFF` dark, `25%` when disabled), 1.65px round stroke.
+- Label: Bold at the tier size, `6/6/6/8/10px` left text padding, elided,
+  icon support; editable combos leave the text to their embedded line edit
+  (the text field module handles it).
+- `SC_ComboBoxArrow` spans the full menu-button width and the full height
+  (20/24/28/28/36px), `SC_ComboBoxEditField` is the remaining field,
+  `SC_ComboBoxListBoxPopup` is the combo rect.
+- Focus ring (accessibility addition): 1.5px accent ring at `75%` alpha on
+  keyboard focus.
+
+The popup itself is a `QListView` and is not described by `combo-boxes.md`.
+`PM_ComboBoxFrameWidth = 1`.
+
+Verification: `comboBoxMetricsRectsAndPainting` test and off-screen
+light/dark renders of all tiers plus disabled and editable combos.

@@ -1,6 +1,7 @@
 #include "style/DaveyStyle.h"
 #include "style/controls/ButtonStyle.h"
 #include "style/controls/CheckBoxStyle.h"
+#include "style/controls/ComboBoxStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ProgressStyle.h"
@@ -168,6 +169,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::comboBoxPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     value = controls::buttonPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
@@ -322,6 +328,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
     if (type == CT_ProgressBar) {
         bool handled = false;
         const QSize result = controls::progressBarSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
+    if (type == CT_ComboBox) {
+        bool handled = false;
+        const QSize result = controls::comboBoxSizeFromContents(option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -484,6 +498,9 @@ void DaveyStyle::drawControl(ControlElement element,
     case CE_ProgressBarLabel:
         controls::drawProgressBarLabel(option, painter);
         return;
+    case CE_ComboBoxLabel:
+        controls::drawComboBoxLabel(this, option, painter, widget);
+        return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
             return;
@@ -513,6 +530,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
         return;
     case CC_Slider:
         controls::drawSlider(this, option, painter, widget);
+        return;
+    case CC_ComboBox:
+        controls::drawComboBox(this, option, painter, widget);
         return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -549,6 +569,14 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
         }
     }
 
+    if (control == CC_ComboBox) {
+        bool handled = false;
+        const QRect rect = controls::comboBoxSubControlRect(option, subControl, widget, handled);
+        if (handled) {
+            return rect;
+        }
+    }
+
     return QProxyStyle::subControlRect(control, option, subControl, widget);
 }
 
@@ -568,6 +596,14 @@ QStyle::SubControl DaveyStyle::hitTestComplexControl(ComplexControl control,
     if (control == CC_Slider) {
         bool handled = false;
         const SubControl sc = controls::sliderHitTestComplexControl(option, pos, handled);
+        if (handled) {
+            return sc;
+        }
+    }
+
+    if (control == CC_ComboBox) {
+        bool handled = false;
+        const SubControl sc = controls::comboBoxHitTestComplexControl(option, pos, handled);
         if (handled) {
             return sc;
         }
