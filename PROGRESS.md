@@ -37,7 +37,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
-| `colors.md` | `polish(QPalette)` | pending |
+| `colors.md` | `polish(QPalette)` | done |
 | `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
 | `materials.md` | translucent window materials | partial (KWindowEffects) |
 | `color-wells.md`, `image-wells.md` | no QtWidgets control | n/a |
@@ -721,3 +721,31 @@ combo boxes, spin boxes, radio buttons, switches, disclosure indicators,
 buttons). The form panel/row separators and the label typography are
 application/delegate layout, not QStyle elements, so no additional style
 surface is needed.
+
+### Colors (`colors.md`)
+
+Applied globally through `DaveyStyle::polish(QPalette&)`:
+
+- Label ramp (the reference's solid values):
+  - Dark: primary `rgba(255,255,255,0.96)`, secondary `#8A8A8A`,
+    tertiary `#4C4C4C`, quaternary `#262626`, quinary `#121212`,
+    seximal `rgba(255,255,255,0.03)`.
+  - Light: primary `#363636`, secondary `#737373`, tertiary `#B2B2B2`,
+    quaternary `#D9D9D9`, quinary `#E6E6E6`, seximal `rgba(0,0,0,0.03)`.
+- Accent blue `#0091FF` dark / `#0088FF` light.
+- Window/Base `#1E1E1E` dark / `#FFFFFF` light (windows.md), used by the
+  window, text-field, combo, spin-box and menu panels.
+- Palette roles:
+  - `WindowText/Text/ButtonText = primary`
+  - `PlaceholderText = secondary`
+  - `Highlight/Accent = accent`, `HighlightedText = white`
+  - `Link = accent`, `LinkVisited = purple #DB34F2 / #CB30E0`
+  - `Light/Midlight/Mid/Dark/Shadow = quinary/quaternary/tertiary/
+    secondary/black-or-grey`
+  - `Base = window color`, `AlternateBase = seximal`
+  - Disabled group: text roles at `25%`, Base at `50%`, Highlight at `40%`,
+    HighlightedText at `50%`.
+- Active and Inactive groups get the same colors; controls that
+  differentiate window activity do so in their own drawing code.
+
+Verification: `designPaletteColors` test (light and dark roles).

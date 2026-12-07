@@ -884,6 +884,32 @@ private Q_SLOTS:
         QCOMPARE(style.styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons), 0);
         QCOMPARE(style.styleHint(QStyle::SH_MessageBox_CenterButtons), 1);
     }
+
+    void designPaletteColors()
+    {
+        davey::DaveyStyle style;
+
+        QPalette light;
+        light.setColor(QPalette::Window, Qt::white);
+        style.polish(light);
+        QCOMPARE(light.color(QPalette::Active, QPalette::Window), QColor(Qt::white));
+        QCOMPARE(light.color(QPalette::Active, QPalette::Text), QColor(0x36, 0x36, 0x36));
+        QCOMPARE(light.color(QPalette::Active, QPalette::PlaceholderText), QColor(0x73, 0x73, 0x73));
+        QCOMPARE(light.color(QPalette::Active, QPalette::Highlight), QColor(0x00, 0x88, 0xFF));
+        QCOMPARE(light.color(QPalette::Active, QPalette::HighlightedText), QColor(Qt::white));
+        QCOMPARE(light.color(QPalette::Disabled, QPalette::Text).rgba(),
+                 QColor(0x36, 0x36, 0x36, 64).rgba());
+
+        QPalette dark;
+        dark.setColor(QPalette::Window, QColor(0x1E, 0x1E, 0x1E));
+        style.polish(dark);
+        QCOMPARE(dark.color(QPalette::Active, QPalette::Window), QColor(0x1E, 0x1E, 0x1E));
+        QCOMPARE(dark.color(QPalette::Active, QPalette::Base), QColor(0x1E, 0x1E, 0x1E));
+        QCOMPARE(dark.color(QPalette::Active, QPalette::Text).rgba(),
+                 QColor(255, 255, 255, 245).rgba());
+        QCOMPARE(dark.color(QPalette::Active, QPalette::PlaceholderText), QColor(0x8A, 0x8A, 0x8A));
+        QCOMPARE(dark.color(QPalette::Active, QPalette::Highlight), QColor(0x00, 0x91, 0xFF));
+    }
 };
 
 QTEST_MAIN(DaveyStyleTest)

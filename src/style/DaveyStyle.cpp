@@ -7,6 +7,7 @@
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
+#include "style/controls/PaletteStyle.h"
 #include "style/controls/PopoverStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
@@ -71,6 +72,7 @@ QStyle *DaveyStyle::resolveBaseStyle(QStyle *explicitBaseStyle)
 void DaveyStyle::polish(QPalette &palette)
 {
     QProxyStyle::polish(palette);
+    controls::applyDesignPalette(palette);
     controls::tooltipPolishPalette(palette);
 }
 
