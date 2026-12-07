@@ -1,5 +1,6 @@
 #include "style/DaveyStyle.h"
 #include "style/controls/ButtonStyle.h"
+#include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/TextFieldStyle.h"
@@ -182,6 +183,11 @@ int DaveyStyle::styleHint(StyleHint hint,
         return value;
     }
 
+    value = controls::groupBoxStyleHint(hint, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::styleHint(hint, option, widget, returnData);
 }
 
@@ -221,6 +227,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
     if (type == CT_LineEdit) {
         bool handled = false;
         const QSize result = controls::textFieldSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
+    if (type == CT_GroupBox) {
+        bool handled = false;
+        const QSize result = controls::groupBoxSizeFromContents(option, size, handled);
         if (handled) {
             return result;
         }
@@ -275,6 +289,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
             return;
         }
         QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    case PE_FrameGroupBox:
+        controls::drawGroupBoxPanel(option, painter);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
@@ -351,6 +368,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
     case CC_ToolButton:
         controls::drawToolButton(this, option, painter, widget);
         return;
+    case CC_GroupBox:
+        controls::drawGroupBox(this, option, painter, widget);
+        return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
         return;
@@ -365,6 +385,14 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
     if (control == CC_ScrollBar) {
         bool handled = false;
         const QRect rect = controls::scrollBarSubControlRect(this, option, subControl, widget, handled);
+        if (handled) {
+            return rect;
+        }
+    }
+
+    if (control == CC_GroupBox) {
+        bool handled = false;
+        const QRect rect = controls::groupBoxSubControlRect(this, option, subControl, widget, handled);
         if (handled) {
             return rect;
         }

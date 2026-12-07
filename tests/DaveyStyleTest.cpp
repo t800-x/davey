@@ -2,12 +2,14 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QGroupBox>
 #include <QMenu>
 #include <QPixmap>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
+#include <QStyleOptionGroupBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
 #include <QtTest>
@@ -153,6 +155,36 @@ private Q_SLOTS:
         hCanvas.fill(Qt::transparent);
         hBar.render(&hCanvas);
         QVERIFY(!hCanvas.isNull());
+    }
+
+    void groupBoxRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QGroupBox box(QStringLiteral("Group Box"));
+        box.setStyle(&style);
+        box.resize(220, 140);
+
+        QStyleOptionGroupBox option;
+        option.initFrom(&box);
+        option.text = box.title();
+        option.textAlignment = Qt::AlignLeft;
+        option.subControls = QStyle::SC_GroupBoxFrame | QStyle::SC_GroupBoxLabel;
+
+        const QRect contents =
+            style.subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxContents, &box);
+        QVERIFY(box.rect().contains(contents));
+        QVERIFY(contents.top() > box.rect().top());
+        QVERIFY(contents.left() > box.rect().left());
+
+        const QRect label =
+            style.subControlRect(QStyle::CC_GroupBox, &option, QStyle::SC_GroupBoxLabel, &box);
+        QVERIFY(!label.isEmpty());
+        QVERIFY(box.rect().contains(label));
+
+        QPixmap canvas(box.size());
+        canvas.fill(Qt::transparent);
+        box.render(&canvas);
+        QVERIFY(!canvas.isNull());
     }
 };
 
