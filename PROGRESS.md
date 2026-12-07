@@ -21,7 +21,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `tooltips.md` | `PE_PanelTipLabel`, palette | done |
 | `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | done |
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | done |
-| `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | pending |
+| `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | done |
 | `sliders.md` | `CC_Slider` | pending |
 | `progress-indicators.md` | `CE_ProgressBar*` | pending |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | pending |
@@ -197,3 +197,43 @@ Implemented through `CE_RadioButton`, `PE_IndicatorRadioButton`,
 
 Verification: `radioButtonMetricsRectsAndPainting` test and off-screen
 light/dark renders.
+
+### Switches (`toggles-switches.md`)
+
+QtWidgets has no switch widget, so a switch is exposed as a variant of the
+checkbox primitive: any widget rendered through `PE_IndicatorCheckBox`
+(`QCheckBox` and friends) carrying the dynamic property `switch` /
+`daveySwitch` (or `controlStyle="switch"`) is drawn as a switch. The checkbox
+module is untouched: `SwitchStyle` gets first refusal on the checkbox
+metrics/rects/primitive/control dispatch.
+
+Per-tier track / knob:
+
+| tier | track | knob | label | gap |
+| --- | --- | --- | --- | --- |
+| 1 Mn | 36×16 | 21×13 | 10px | 3 |
+| 2 Sm | 44×20 | 26×16 | 11px | 4 |
+| 3 Rg | 54×24 | 32×20 | 13px | 5 |
+| 4 Lg | 64×28 | 38×24 | 13px | 5 |
+| 5 XL | 80×36 | 47×30 | 13px | 7 |
+
+- Track and knob are pills (`smooth=0.6`); knob inset is
+  `(trackHeight - knobHeight) / 2` and the knob travels between the two ends.
+- Off track: `10%` overlay idle, `19%` pressed; inactive window `10%`
+  (`5%` when disabled). Over-glass: dark `rgba(255,255,255,0.04) +
+  rgba(255,255,255,0.03)`, light `rgba(0,0,0,0.2) + rgba(0,0,0,0.07)`; pressed
+  `19%`; disabled `14%` dark / `5%` light.
+- On track: accent (light over-glass darkened by `8%`), plus a `8%` white
+  (dark) / `7%` black (light) overlay while pressed. Inactive windows fall
+  back to the neutral fill, exactly like checkboxes.
+- Knob: `rgba(255,255,255,0.85)` in content areas, `#FFFFFF` over glass.
+  Pressed knob expands to `92%` of the track width and `129%` of its height,
+  centered (the reference's `50×31`, `40×26`, `33×20`, `59×37`, `73×46`).
+- Knob shadow `(0,3) b=36 rgba(0,0,0,0.05)` is approximated with layered
+  capsules (QStyle cannot blur outside the widget); the knob border/glow is
+  approximated with a 1px dark rim and a 1px top highlight.
+- Focus ring: 1.5px accent ring at `75%` alpha around the track when keyboard
+  focus is shown (accessibility addition, not specified in the reference).
+
+Verification: `switchMetricsRectsAndPainting` test and off-screen light/dark
+renders of all tiers and states.

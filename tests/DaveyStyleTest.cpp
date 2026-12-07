@@ -273,6 +273,46 @@ private Q_SLOTS:
         QVERIFY(fill.blue() > fill.red());
     }
 
+    void switchMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCheckBox box(QStringLiteral("Switch"));
+        box.setStyle(&style);
+        box.setProperty("switch", true);
+
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 54);
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight, nullptr, &box), 24);
+        QCOMPARE(style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, &box), 5);
+
+        box.setProperty("sizeTier", QStringLiteral("xl"));
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 80);
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight, nullptr, &box), 36);
+        box.setProperty("sizeTier", QVariant());
+
+        QStyleOptionButton option;
+        option.initFrom(&box);
+        option.text = box.text();
+        option.rect = QRect(0, 0, 200, 24);
+
+        const QSize size = style.sizeFromContents(QStyle::CT_CheckBox, &option, QSize(40, 16), &box);
+        QCOMPARE(size.height(), 24);
+        QVERIFY(size.width() >= 54 + 5 + 40);
+
+        const QRect indicator =
+            style.subElementRect(QStyle::SE_CheckBoxIndicator, &option, &box);
+        QCOMPARE(indicator.size(), QSize(54, 24));
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawControl(QStyle::CE_CheckBox, &option, &painter, &box);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        QLabel regular(QStringLiteral("Regular"));
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &regular), 16);
+    }
+
     void radioButtonMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;

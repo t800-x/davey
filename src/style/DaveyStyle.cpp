@@ -5,6 +5,7 @@
 #include "style/controls/MenuStyle.h"
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
+#include "style/controls/SwitchStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
 
@@ -171,6 +172,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::switchPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     value = controls::checkBoxPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
@@ -274,7 +280,11 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
 
     if (type == CT_CheckBox) {
         bool handled = false;
-        const QSize result = controls::checkBoxSizeFromContents(option, size, widget, handled);
+        QSize result = controls::switchSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+        result = controls::checkBoxSizeFromContents(option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -302,6 +312,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
     }
 
     rect = controls::textFieldSubElementRect(this, element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::switchSubElementRect(option, element, widget, handled);
     if (handled) {
         return rect;
     }
@@ -355,6 +370,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         controls::drawTooltipPanel(option, painter);
         return;
     case PE_IndicatorCheckBox:
+        if (controls::drawSwitchIndicator(option, painter, widget)) {
+            return;
+        }
         controls::drawCheckBoxIndicator(option, painter, widget);
         return;
     case PE_IndicatorRadioButton:
@@ -412,6 +430,9 @@ void DaveyStyle::drawControl(ControlElement element,
         controls::drawToolButtonLabel(this, option, painter, widget);
         return;
     case CE_CheckBox:
+        if (controls::drawSwitchCheckBox(this, option, painter, widget)) {
+            return;
+        }
         controls::drawCheckBox(this, option, painter, widget);
         return;
     case CE_RadioButton:

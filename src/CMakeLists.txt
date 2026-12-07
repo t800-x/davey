@@ -9,6 +9,8 @@ add_library(davey_style STATIC
     style/controls/RadioButtonStyle.cpp
     style/controls/ScrollbarStyle.h
     style/controls/ScrollbarStyle.cpp
+    style/controls/SwitchStyle.h
+    style/controls/SwitchStyle.cpp
     style/controls/ButtonStyle.h
     style/controls/ButtonStyle.cpp
     style/controls/CheckBoxStyle.h
