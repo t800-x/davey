@@ -3,6 +3,7 @@
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuStyle.h"
+#include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/SliderStyle.h"
@@ -13,6 +14,7 @@
 #include <QEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStyleFactory>
@@ -92,6 +94,10 @@ void DaveyStyle::polish(QWidget *widget)
         return;
     }
 
+    if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
+        controls::polishProgressBar(progressBar);
+    }
+
     QProxyStyle::polish(widget);
 }
 
@@ -125,6 +131,10 @@ void DaveyStyle::unpolish(QWidget *widget)
 
     if (controls::unpolishTooltip(widget)) {
         return;
+    }
+
+    if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
+        controls::unpolishProgressBar(progressBar);
     }
 
     QProxyStyle::unpolish(widget);
@@ -189,6 +199,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::sliderPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::progressBarPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -304,6 +319,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_ProgressBar) {
+        bool handled = false;
+        const QSize result = controls::progressBarSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -333,6 +356,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
     }
 
     rect = controls::radioButtonSubElementRect(option, element, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::progressBarSubElementRect(option, element, widget, handled);
     if (handled) {
         return rect;
     }
@@ -443,6 +471,18 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_RadioButton:
         controls::drawRadioButton(this, option, painter, widget);
+        return;
+    case CE_ProgressBar:
+        controls::drawProgressBar(this, option, painter, widget);
+        return;
+    case CE_ProgressBarGroove:
+        controls::drawProgressBarGroove(option, painter);
+        return;
+    case CE_ProgressBarContents:
+        controls::drawProgressBarContents(option, painter, widget);
+        return;
+    case CE_ProgressBarLabel:
+        controls::drawProgressBarLabel(option, painter);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {

@@ -8,6 +8,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
@@ -423,6 +424,74 @@ private Q_SLOTS:
         const QRect vHandle =
             style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider);
         QCOMPARE(vHandle.size(), QSize(16, 20));
+    }
+
+    void progressBarMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_ProgressBarChunkWidth), 10);
+
+        QProgressBar bar;
+        bar.setStyle(&style);
+        bar.setRange(0, 100);
+        bar.setValue(40);
+        bar.resize(140, 10);
+
+        QStyleOptionProgressBar option;
+        option.initFrom(&bar);
+        option.state |= QStyle::State_Horizontal;
+        option.minimum = 0;
+        option.maximum = 100;
+        option.progress = 40;
+        option.text = QStringLiteral("40%");
+        option.textVisible = true;
+
+        QCOMPARE(style.sizeFromContents(QStyle::CT_ProgressBar, &option, QSize(100, 20), &bar),
+                 QSize(140, 10));
+
+        const QRect groove =
+            style.subElementRect(QStyle::SE_ProgressBarGroove, &option, &bar);
+        QCOMPARE(groove, option.rect);
+
+        QPixmap canvas(bar.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawControl(QStyle::CE_ProgressBar, &option, &painter, &bar);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        // Indeterminate (busy) state must paint without a range.
+        option.minimum = 0;
+        option.maximum = 0;
+        QPixmap busyCanvas(bar.size());
+        busyCanvas.fill(Qt::transparent);
+        QPainter busyPainter(&busyCanvas);
+        style.drawControl(QStyle::CE_ProgressBar, &option, &busyPainter, &bar);
+        busyPainter.end();
+        QVERIFY(!busyCanvas.isNull());
+
+        // Circular variant.
+        QProgressBar circular;
+        circular.setStyle(&style);
+        circular.setProperty("circular", true);
+        circular.setRange(0, 100);
+        circular.setValue(65);
+        circular.resize(32, 32);
+
+        QStyleOptionProgressBar circularOption;
+        circularOption.initFrom(&circular);
+        circularOption.minimum = 0;
+        circularOption.maximum = 100;
+        circularOption.progress = 65;
+        QCOMPARE(style.sizeFromContents(QStyle::CT_ProgressBar, &circularOption, QSize(100, 20), &circular),
+                 QSize(32, 32));
+
+        QPixmap circularCanvas(circular.size());
+        circularCanvas.fill(Qt::transparent);
+        QPainter circularPainter(&circularCanvas);
+        style.drawControl(QStyle::CE_ProgressBar, &circularOption, &circularPainter, &circular);
+        circularPainter.end();
+        QVERIFY(!circularCanvas.isNull());
     }
 };
 

@@ -23,7 +23,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | done |
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | done |
 | `sliders.md` | `CC_Slider` | done |
-| `progress-indicators.md` | `CE_ProgressBar*` | pending |
+| `progress-indicators.md` | `CE_ProgressBar*` | done |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | pending |
 | `steppers.md` | `CC_SpinBox` | pending |
 | `segmented-controls.md` | `QTabBar` | pending |
@@ -283,3 +283,43 @@ approximated or documented.
 
 Verification: `sliderMetricsRectsAndPainting` test and off-screen light/dark
 renders (horizontal, vertical, ticked, center-biased, disabled, all tiers).
+
+### Progress indicators (`progress-indicators.md`)
+
+Linear (`QProgressBar`):
+
+- Thickness `10px` for Rg/Lg/XL and `6px` for Sm/Mn, pill shaped.
+- Track: `rgba(255,255,255,0.08)` dark / `rgba(0,0,0,0.06)` light, with the
+  reference outline (`0.5px rgba(255,255,255,0.04)` dark, `0.75px
+  rgba(0,0,0,0.07)` inner shadow light).
+- Fill: accent (`#0091FF` dark / `#0088FF` light) when the window is active,
+  `rgba(255,255,255,0.25)` / `rgba(0,0,0,0.10)` otherwise. Over-glass gets
+  the reference `#0A99FF` / `#0078F0` accent adjustment.
+- Minimum chunk equals the bar thickness (the reference's `10x10` / `8x6` at
+  0%), otherwise the fill is `value/range` of the track.
+- Indeterminate (`minimum == maximum`): a `60%`-wide pill with a transparent →
+  solid gradient mask travelling along the track in a `1.5s` loop. A 16ms
+  timer installed in `polish()` drives repaints (stopped in `unpolish()`).
+- Vertical orientation, inverted appearance and `bottomToTop` are honoured.
+- Label: 13px Medium primary ink, centered (disabled at `25%` alpha).
+
+Circular:
+
+- QtWidgets has no circular progress widget, so this is exposed as a
+  `QProgressBar` variant through the `circular` / `daveyCircular` property
+  (or `progressStyle="circular|spinner"`).
+- `32x32` for Rg+ and `16x16` for Sm/Mn, 5px ring.
+- Determinate: `8%` track ring, accent arc starting at 12 o'clock and
+  running clockwise, with round end caps at both ends (`5x5` in the
+  reference).
+- Indeterminate: 8 radial spokes with the reference alpha ramp
+  `0.55 / 0.48 / 0.41 / 0.34 / 0.27 / 0.20 / 0.13 / 0.06`, rotating with the
+  same 1.5s loop.
+- Inactive/disabled indicators are drawn at `50%` opacity.
+
+Not expressible in QStyle: the liquid-glass blur/material layers and the
+multi-layer inner shadows of the ring. Documented.
+
+Verification: `progressBarMetricsRectsAndPainting` test and off-screen
+light/dark renders of determinate/indeterminate, horizontal/vertical, text,
+disabled, circular ring and spinner.
