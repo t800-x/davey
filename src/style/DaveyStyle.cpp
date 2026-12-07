@@ -1,6 +1,7 @@
 #include "style/DaveyStyle.h"
 #include "style/controls/ButtonStyle.h"
 #include "style/controls/CheckBoxStyle.h"
+#include "style/controls/ColorWellStyle.h"
 #include "style/controls/ComboBoxStyle.h"
 #include "style/controls/DialogStyle.h"
 #include "style/controls/DisclosureStyle.h"
@@ -374,7 +375,11 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
 
     if (type == CT_PushButton || type == CT_ToolButton) {
         bool handled = false;
-        const QSize result = controls::buttonSizeFromContents(type, option, size, widget, handled);
+        QSize result = controls::colorWellSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+        result = controls::buttonSizeFromContents(type, option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -530,6 +535,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_PanelButtonCommand:
     case PE_PanelButtonBevel:
+        if (controls::drawColorWell(option, painter, widget)) {
+            return;
+        }
         controls::drawButtonPanel(option, painter, widget);
         return;
     case PE_FrameDefaultButton:
@@ -650,12 +658,21 @@ void DaveyStyle::drawControl(ControlElement element,
         controls::drawScrollBarSlider(option, painter);
         return;
     case CE_PushButton:
+        if (controls::drawColorWellLabel(option, painter, widget)) {
+            return;
+        }
         controls::drawPushButton(this, option, painter, widget);
         return;
     case CE_PushButtonBevel:
+        if (controls::drawColorWell(option, painter, widget)) {
+            return;
+        }
         controls::drawPushButtonBevel(this, option, painter, widget);
         return;
     case CE_PushButtonLabel:
+        if (controls::drawColorWellLabel(option, painter, widget)) {
+            return;
+        }
         controls::drawPushButtonLabel(this, option, painter, widget);
         return;
     case CE_ToolButtonLabel:

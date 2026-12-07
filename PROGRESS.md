@@ -40,7 +40,8 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `colors.md` | `polish(QPalette)` | done |
 | `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
 | `materials.md` | translucent window materials | partial (KWindowEffects) |
-| `color-wells.md`, `image-wells.md` | no QtWidgets control | n/a |
+| `color-wells.md` | `QPushButton` color-well variant | done |
+| `image-wells.md` | no QtWidgets control | n/a |
 | `notifications.md` | no QtWidgets control | n/a |
 | `pointers.md` | cursor assets, not QStyle | n/a |
 | `product-bezels.md`, `library-preview.md`, `kit.md`, `change-log.md` | artwork / docs | n/a |
@@ -749,3 +750,25 @@ Applied globally through `DaveyStyle::polish(QPalette&)`:
   differentiate window activity do so in their own drawing code.
 
 Verification: `designPaletteColors` test (light and dark roles).
+
+### Color wells (`color-wells.md`)
+
+QtWidgets has no color-well control, so it is exposed as a button variant:
+a `QPushButton`/`QToolButton` tagged with `colorWell` (or
+`controlStyle="colorWell"`) and a `color` / `swatchColor` property holding the
+`QColor`.
+
+- Outer pill sizes: 32x16, 40x20, 48x24, 56x28, 72x36 (tiers 1..5).
+- 3px inset swatch pill with a `1px rgba(0,0,0,0.1)` border.
+- Outer fill: idle `rgba(0,0,0,0.08)` light / `rgba(255,255,255,0.07)` dark;
+  selected (checked/`State_On`) accent + `0.06` overlay; pressed `16%`;
+  disabled `0.04`. Disabled swatch is painted at `50%` opacity.
+- The swatch is the label (no text), and the well is centered in the widget
+  rect if it is stretched.
+- Focus: 1.5px accent ring at `75%` alpha (accessibility addition).
+
+`QColorDialog` is itself a dialog composed of already-styled widgets; the
+color-wheel artwork is application content, not a QStyle element.
+
+Verification: `colorWellSizingAndPainting` test (size hint, swatch pixel) and
+off-screen light/dark renders of all tiers, selected and disabled.

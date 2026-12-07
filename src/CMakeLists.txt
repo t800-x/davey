@@ -39,6 +39,8 @@ add_library(davey_style STATIC
     style/controls/ButtonStyle.cpp
     style/controls/CheckBoxStyle.h
     style/controls/CheckBoxStyle.cpp
+    style/controls/ColorWellStyle.h
+    style/controls/ColorWellStyle.cpp
     style/controls/ComboBoxStyle.h
     style/controls/ComboBoxStyle.cpp
     style/controls/DialogStyle.h

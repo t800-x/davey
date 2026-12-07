@@ -885,6 +885,30 @@ private Q_SLOTS:
         QCOMPARE(style.styleHint(QStyle::SH_MessageBox_CenterButtons), 1);
     }
 
+    void colorWellSizingAndPainting()
+    {
+        davey::DaveyStyle style;
+        QPushButton button;
+        button.setStyle(&style);
+        button.setProperty("colorWell", true);
+        button.setProperty("color", QColor(0x34, 0xC7, 0x59));
+        QCOMPARE(button.sizeHint(), QSize(48, 24));
+
+        QStyleOptionButton option;
+        option.initFrom(&button);
+        option.rect = QRect(0, 0, 48, 24);
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawPrimitive(QStyle::PE_PanelButtonCommand, &option, &painter, &button);
+        painter.end();
+
+        const QImage image = canvas.toImage();
+        QCOMPARE(image.pixelColor(24, 12), QColor(0x34, 0xC7, 0x59));
+        QVERIFY(image.pixelColor(24, 12) != image.pixelColor(1, 1));
+    }
+
     void designPaletteColors()
     {
         davey::DaveyStyle style;
