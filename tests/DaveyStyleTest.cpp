@@ -1,6 +1,7 @@
 #include "style/DaveyStyle.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QGroupBox>
 #include <QLabel>
@@ -213,6 +214,62 @@ private Q_SLOTS:
         painter.end();
         QVERIFY(!canvas.isNull());
         QVERIFY(qAlpha(canvas.toImage().pixel(49, 9)) > 0);
+    }
+
+    void checkBoxMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth), 16);
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight), 16);
+        QCOMPARE(style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing), 5);
+
+        QCheckBox box(QStringLiteral("Checkbox Label"));
+        box.setStyle(&style);
+        box.setProperty("sizeTier", QStringLiteral("mini"));
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 12);
+        box.setProperty("sizeTier", QStringLiteral("xl"));
+        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 18);
+        box.setProperty("sizeTier", QVariant());
+
+        QStyleOptionButton option;
+        option.initFrom(&box);
+        option.text = box.text();
+        option.rect = QRect(0, 0, 200, 24);
+
+        const QSize size = style.sizeFromContents(QStyle::CT_CheckBox, &option, QSize(120, 16), &box);
+        QCOMPARE(size.height(), 24);
+        QVERIFY(size.width() >= 16 + 5 + 120);
+
+        const QRect indicator =
+            style.subElementRect(QStyle::SE_CheckBoxIndicator, &option, &box);
+        QCOMPARE(indicator.size(), QSize(16, 16));
+        const QRect contents =
+            style.subElementRect(QStyle::SE_CheckBoxContents, &option, &box);
+        QVERIFY(contents.left() > indicator.right());
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawControl(QStyle::CE_CheckBox, &option, &painter, &box);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        // Active + checked indicator must use the accent fill.
+        QStyleOptionButton activeOption;
+        activeOption.rect = QRect(0, 0, 16, 16);
+        activeOption.state = QStyle::State_Enabled | QStyle::State_Active | QStyle::State_On;
+        QPalette palette;
+        palette.setColor(QPalette::Active, QPalette::Highlight, QColor(0x00, 0x88, 0xFF));
+        activeOption.palette = palette;
+
+        QImage activeImage(16, 16, QImage::Format_ARGB32_Premultiplied);
+        activeImage.fill(Qt::transparent);
+        QPainter activePainter(&activeImage);
+        style.drawPrimitive(QStyle::PE_IndicatorCheckBox, &activeOption, &activePainter, nullptr);
+        activePainter.end();
+        const QColor fill = activeImage.pixelColor(2, 8);
+        QVERIFY(fill.alpha() > 200);
+        QVERIFY(fill.blue() > fill.red());
     }
 };
 

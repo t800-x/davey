@@ -19,7 +19,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | --- | --- | --- |
 | `group-boxes.md` | `CC_GroupBox`, `PE_FrameGroupBox` | done |
 | `tooltips.md` | `PE_PanelTipLabel`, palette | done |
-| `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | pending |
+| `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | done |
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | pending |
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | pending |
 | `sliders.md` | `CC_Slider` | pending |
@@ -108,3 +108,52 @@ Documented as compositor effects (the menu control applies them through
 Verification: `tooltipMetricsPaletteAndPainting` test and off-screen
 light/dark renders. Actual widget is `96x21` instead of `98x19` because the
 available font's line height is `15px` instead of the spec's `13px`.
+
+### Checkboxes (`toggles-checkboxes.md`)
+
+Per-tier metrics (indicator / radius / label / gap / vertical pad / check /
+dash):
+
+| tier | indicator | radius | label | gap | pad | check | dash |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Mn | 12 | 3.5 | 10px | 3 | 1 | 7.87×7.55 | 5.5×1.7 |
+| 2 Sm | 14 | 4.5 | 11px | 4 | 2 | 9.31×8.93 | 6.5×2 |
+| 3 Rg | 16 | 5.5 | 13px | 5 | 4 | 9.31×8.93 | 6.5×2 |
+| 4 Lg | 18 | 6.5 | 13px | 5 | 5 | 11.72×11.3 | 8×2 |
+| 5 XL | 18 | 6.5 | 13px | 7 | 9 | 11.72×11.3 | 8×2 |
+
+All indicators use the squircle path (`smooth=0.6`), the tier row height adds
+up exactly to the reference (`36/28/24/18/14`), and the tier row widths match
+`indicator + gap + label`.
+
+State colors (exact reference values):
+
+- Unchecked fill: idle `10%` overlay, pressed `19%`, disabled `3%`
+  (inactive window) / `5%` (active window); over-glass idle `14%` dark /
+  `15%` light, disabled `5%` (plus a `1px rgba(0,0,0,0.02)` inner shadow for
+  active light over-glass). The overlay is white in dark mode, black in
+  light mode.
+- Checked/mixed, inactive window: neutral fill (`10%` dark, `14%` light)
+  with a `70%` ink mark (`22%` when disabled).
+- Checked/mixed, active window: accent fill with a `5%` overlay (`8%` dark /
+  `7%` light when pressed), white mark. Disabled uses `45%` overall opacity
+  and a `50%` mark.
+- Label: dark `#FFFFFF` (over-glass `rgba(255,255,255,0.96)`), light
+  `#363636`; disabled dark `rgba(255,255,255,0.25)` (over-glass `#4C4C4C`),
+  light `#B2B2B2`.
+- The single `3 Rg - Active Checked - Idle` entry in the reference shows the
+  neutral inactive values while every other tier shows accent; the
+  consistent accent rule is used (documented deviation from that one entry).
+- Focus: the reference does not specify a focus ring. A 1.5px accent ring at
+  `75%` alpha is drawn around the indicator when
+  `State_HasFocus | State_KeyboardFocusChange` is set (accessibility
+  addition, matching the existing button focus treatment).
+
+Implemented through `CE_CheckBox`, `PE_IndicatorCheckBox`, `CT_CheckBox`,
+`SE_CheckBoxIndicator/Contents/FocusRect/ClickRect`, `PM_IndicatorWidth`,
+`PM_IndicatorHeight` and `PM_CheckBoxLabelSpacing`. Size tiers are selected
+through `WA_Mac*Size` attributes or the `sizeTier`/`controlSize`/
+`sizeVariant`/`daveySize` widget properties.
+
+Verification: `checkBoxMetricsRectsAndPainting` test and off-screen renders
+of every tier/state in light and dark.

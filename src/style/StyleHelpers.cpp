@@ -1,7 +1,12 @@
 #include "style/StyleHelpers.h"
 
 #include <QImage>
+#include <QMenuBar>
 #include <QPalette>
+#include <QStatusBar>
+#include <QToolBar>
+#include <QVariant>
+#include <QWidget>
 #include <QtMath>
 
 namespace davey::style {
@@ -12,9 +17,76 @@ QColor withAlpha(QColor color, qreal alpha)
     return color;
 }
 
+QColor compositeOver(const QColor &dst, const QColor &src)
+{
+    const qreal sa = src.alphaF();
+    const qreal da = dst.alphaF();
+    const qreal outA = sa + da * (1.0 - sa);
+    if (outA <= 1e-6) {
+        return QColor(0, 0, 0, 0);
+    }
+
+    const qreal r = (src.redF() * sa + dst.redF() * da * (1.0 - sa)) / outA;
+    const qreal g = (src.greenF() * sa + dst.greenF() * da * (1.0 - sa)) / outA;
+    const qreal b = (src.blueF() * sa + dst.blueF() * da * (1.0 - sa)) / outA;
+
+    QColor out;
+    out.setRgbF(qBound(0.0, r, 1.0),
+                qBound(0.0, g, 1.0),
+                qBound(0.0, b, 1.0),
+                qBound(0.0, outA, 1.0));
+    return out;
+}
+
+QColor accentColor(const QPalette &palette)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    const QColor accent = palette.color(QPalette::Active, QPalette::Accent);
+    if (accent.isValid()) {
+        return accent;
+    }
+#endif
+    const QColor highlight = palette.color(QPalette::Active, QPalette::Highlight);
+    return highlight.isValid() ? highlight : QColor(0x00, 0x88, 0xFF);
+}
+
+QColor onAccentColor(const QPalette &palette)
+{
+    const QColor text = palette.color(QPalette::Active, QPalette::HighlightedText);
+    return text.isValid() ? text : QColor(Qt::white);
+}
+
 bool isDarkPalette(const QPalette &palette)
 {
     return palette.color(QPalette::Window).lightnessF() < 0.5;
+}
+
+bool isOverGlassSurface(const QWidget *widget)
+{
+    const QWidget *cur = widget;
+    while (cur != nullptr) {
+        const QVariant explicitProp = cur->property("overGlass");
+        if (explicitProp.isValid()) {
+            return explicitProp.toBool();
+        }
+        const QVariant daveyProp = cur->property("daveyOverGlass");
+        if (daveyProp.isValid()) {
+            return daveyProp.toBool();
+        }
+
+        if (qobject_cast<const QToolBar *>(cur) != nullptr
+            || qobject_cast<const QMenuBar *>(cur) != nullptr
+            || qobject_cast<const QStatusBar *>(cur) != nullptr
+            || cur->inherits("QDockWidgetTitleButton")) {
+            return true;
+        }
+
+        if (cur->isWindow()) {
+            break;
+        }
+        cur = cur->parentWidget();
+    }
+    return false;
 }
 
 QPainterPath smoothRoundedRectPath(const QRectF &rect, qreal radius, qreal smoothing)

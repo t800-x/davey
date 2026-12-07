@@ -1,5 +1,6 @@
 #include "style/DaveyStyle.h"
 #include "style/controls/ButtonStyle.h"
+#include "style/controls/CheckBoxStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ScrollbarStyle.h"
@@ -169,6 +170,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::checkBoxPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -260,6 +266,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_CheckBox) {
+        bool handled = false;
+        const QSize result = controls::checkBoxSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -274,6 +288,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
     }
 
     rect = controls::textFieldSubElementRect(this, element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::checkBoxSubElementRect(option, element, widget, handled);
     if (handled) {
         return rect;
     }
@@ -315,6 +334,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_PanelTipLabel:
         controls::drawTooltipPanel(option, painter);
+        return;
+    case PE_IndicatorCheckBox:
+        controls::drawCheckBoxIndicator(option, painter, widget);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
@@ -366,6 +388,9 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_ToolButtonLabel:
         controls::drawToolButtonLabel(this, option, painter, widget);
+        return;
+    case CE_CheckBox:
+        controls::drawCheckBox(this, option, painter, widget);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
