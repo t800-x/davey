@@ -39,7 +39,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | done |
 | `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
-| `materials.md` | translucent window materials | partial (KWindowEffects) |
+| `materials.md` | translucent window materials | n/a for QStyle (fills approximated) |
 | `color-wells.md` | `QPushButton` color-well variant | done |
 | `image-wells.md` | no QtWidgets control | n/a |
 | `notifications.md` | no QtWidgets control | n/a |
@@ -772,3 +772,20 @@ color-wheel artwork is application content, not a QStyle element.
 
 Verification: `colorWellSizingAndPainting` test (size hint, swatch pixel) and
 off-screen light/dark renders of all tiers, selected and disabled.
+
+## Non-control references
+
+These documents do not describe a QStyle control and need no implementation:
+
+- `materials.md`: translucent blurred materials (ultra-thin .. ultra-thick).
+  Blur is a compositor effect; only the glass fills can be approximated, which
+  the menu, tooltip and popover modules already do. Documented as n/a for
+  QStyle.
+- `image-wells.md`: no QtWidgets image-well control.
+- `notifications.md`: macOS notification banners; no QtWidgets control (a
+  `QSystemTrayIcon` notification is platform UI, not QStyle).
+- `pointers.md`: pointer/cursor artwork; cursors are `QCursor` assets, not
+  QStyle elements.
+- `product-bezels.md`, `library-preview.md`, `kit.md`, `change-log.md`:
+  device artwork, library previews, swatch references and release notes.
+- `untitled.md`, `untitled-2.md`, `untitled-3.md`: empty documents.
