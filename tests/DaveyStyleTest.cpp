@@ -744,6 +744,36 @@ private Q_SLOTS:
         painter.end();
         QVERIFY(!canvas.isNull());
     }
+
+    void disclosureIndicators()
+    {
+        davey::DaveyStyle style;
+        QWidget host;
+
+        QStyleOption option;
+        option.initFrom(&host);
+        option.rect = QRect(0, 0, 16, 16);
+        option.state |= QStyle::State_Enabled | QStyle::State_Children;
+
+        auto render = [&](QStyle::PrimitiveElement element, const QStyleOption &opt) {
+            QImage image(opt.rect.size(), QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            style.drawPrimitive(element, &opt, &painter, &host);
+            painter.end();
+            return image;
+        };
+
+        QStyleOption openOption(option);
+        openOption.state |= QStyle::State_Open;
+        const QImage closed = render(QStyle::PE_IndicatorBranch, option);
+        const QImage open = render(QStyle::PE_IndicatorBranch, openOption);
+        QVERIFY(closed != open);
+        QVERIFY(!closed.isNull());
+
+        const QImage arrow = render(QStyle::PE_IndicatorArrowDown, option);
+        QVERIFY(!arrow.isNull());
+    }
 };
 
 QTEST_MAIN(DaveyStyleTest)

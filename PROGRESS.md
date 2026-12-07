@@ -30,7 +30,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `menu-bar-and-dock.md` | `CE_MenuBarItem` | done (dock n/a) |
 | `titlebars-and-toolbars.md` | `QToolBar`, `CC_TitleBar` | done (partial) |
 | `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
-| `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | pending |
+| `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
 | `popovers.md` | tooltip/popup panels | pending |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | pending |
@@ -528,3 +528,37 @@ shadows, blur/materials, and the unified titlebar/toolbar composition (which
 apps build from `QToolBar`, `QTabBar`, etc. - all styled individually).
 
 Verification: `windowMetricsAndFrame` test.
+
+### Disclosure controls (`disclosure-controls.md`)
+
+Reference button metrics:
+
+| tier | size | radius | glyph |
+| --- | --- | --- | --- |
+| 1 Mn | 16 | 4 | 10px Bold / 8.5px for down |
+| 2 Sm | 20 | 5 | 10px Bold |
+| 3 Rg | 24 | 6 | 13px Semibold |
+| 4 Lg | 28 | pill | 13px Semibold |
+| 5 XL | 36 | pill | 13px Semibold |
+
+Reference button fills (idle / pressed / disabled): `0.07 / 0.16 / 0.04` white
+overlay in dark mode and `0.08 / 0.16 / 0.04` black in light mode; over-glass
+`0.12+0.05 / 0.12+0.13 / 0.06+0.03` dark and `0.12+0.07 / 0.12+0.13 / 0.03`
+light. Glyph ink is `#FFFFFF` dark / `rgba(0,0,0,0.85)` light, `25%` disabled.
+
+QtWidgets has no standalone disclosure-button widget. The QStyle-expressible
+surfaces are:
+
+- `PE_IndicatorArrowUp/Down/Left/Right`: round-capped chevrons, sized relative
+  to the target rect (`24%` of the short side, clamped `1.6..5px`), 1.6px
+  stroke, in the label ink. Used by tree views, headers, calendars, etc.
+- `PE_IndicatorBranch`: for `State_Children`, a right chevron when collapsed
+  and a down chevron when `State_Open` (1.2px stroke at 12px or smaller,
+  1.5px otherwise). Non-branch states are left to the base style so item-view
+  check indicators keep working.
+
+Standalone arrow `QToolButton`s are rendered by the existing button module
+(circular pill with chevron), documented as the nearest native widget.
+
+Verification: `disclosureIndicators` test and off-screen tree-view renders in
+light and dark.

@@ -2,6 +2,7 @@
 #include "style/controls/ButtonStyle.h"
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/ComboBoxStyle.h"
+#include "style/controls/DisclosureStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
@@ -524,6 +525,21 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
     case PE_IndicatorSpinPlus:
     case PE_IndicatorSpinMinus:
         controls::drawSpinIndicator(element, option, painter, widget);
+        return;
+    case PE_IndicatorArrowUp:
+    case PE_IndicatorArrowDown:
+    case PE_IndicatorArrowLeft:
+    case PE_IndicatorArrowRight:
+        if (controls::drawArrowIndicator(element, option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    case PE_IndicatorBranch:
+        if (controls::drawBranchIndicator(option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
