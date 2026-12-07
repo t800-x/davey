@@ -1,0 +1,54 @@
+#pragma once
+
+#include <QRect>
+#include <QSize>
+#include <QStyle>
+
+class QEvent;
+class QLineEdit;
+class QPainter;
+class QStyleOption;
+class QWidget;
+
+namespace davey::controls {
+
+bool polishTextField(QLineEdit *lineEdit, QStyle *style);
+bool unpolishTextField(QLineEdit *lineEdit, QStyle *style);
+bool handleTextFieldEvent(QLineEdit *lineEdit, QEvent *event);
+void destroyAllTextFieldFocusRings();
+
+int textFieldPixelMetric(QStyle::PixelMetric metric,
+                         const QStyleOption *option,
+                         const QWidget *widget,
+                         bool &handled);
+
+int textFieldStyleHint(QStyle::StyleHint hint,
+                       const QStyleOption *option,
+                       const QWidget *widget,
+                       bool &handled);
+
+QSize textFieldSizeFromContents(const QStyleOption *option,
+                                const QSize &size,
+                                const QWidget *widget,
+                                bool &handled);
+
+QRect textFieldSubElementRect(const QStyle *style,
+                              QStyle::SubElement element,
+                              const QStyleOption *option,
+                              const QWidget *widget,
+                              bool &handled);
+
+bool drawTextFieldPanel(const QStyleOption *option,
+                        QPainter *painter,
+                        const QWidget *widget);
+
+bool drawTextFieldFrame(const QStyleOption *option,
+                        QPainter *painter,
+                        const QWidget *widget);
+
+bool drawTextFieldFocusFrame(const QStyle *style,
+                             const QStyleOption *option,
+                             QPainter *painter,
+                             const QWidget *widget);
+
+} // namespace davey::controls

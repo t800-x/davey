@@ -2,8 +2,10 @@
 #include "style/controls/ButtonStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ScrollbarStyle.h"
+#include "style/controls/TextFieldStyle.h"
 
 #include <QEvent>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPushButton>
 #include <QScrollBar>
@@ -21,6 +23,7 @@ DaveyStyle::DaveyStyle(QStyle *baseStyle)
 DaveyStyle::~DaveyStyle()
 {
     controls::destroyAllMenuShadows();
+    controls::destroyAllTextFieldFocusRings();
 }
 
 QStyle *DaveyStyle::resolveBaseStyle(QStyle *explicitBaseStyle)
@@ -72,6 +75,12 @@ void DaveyStyle::polish(QWidget *widget)
         return;
     }
 
+    if (auto *lineEdit = qobject_cast<QLineEdit *>(widget)) {
+        if (controls::polishTextField(lineEdit, this)) {
+            return;
+        }
+    }
+
     QProxyStyle::polish(widget);
 }
 
@@ -97,6 +106,12 @@ void DaveyStyle::unpolish(QWidget *widget)
         return;
     }
 
+    if (auto *lineEdit = qobject_cast<QLineEdit *>(widget)) {
+        if (controls::unpolishTextField(lineEdit, this)) {
+            return;
+        }
+    }
+
     QProxyStyle::unpolish(widget);
 }
 
@@ -104,6 +119,10 @@ bool DaveyStyle::eventFilter(QObject *watched, QEvent *event)
 {
     if (auto *menu = qobject_cast<QMenu *>(watched)) {
         controls::handleMenuEvent(menu, event);
+    } else if (auto *lineEdit = qobject_cast<QLineEdit *>(watched)) {
+        if (controls::handleTextFieldEvent(lineEdit, event)) {
+            return true;
+        }
     }
 
     return QProxyStyle::eventFilter(watched, event);
@@ -129,6 +148,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::textFieldPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -149,6 +173,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::buttonStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::textFieldStyleHint(hint, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -189,6 +218,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_LineEdit) {
+        bool handled = false;
+        const QSize result = controls::textFieldSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -197,7 +234,12 @@ QRect DaveyStyle::subElementRect(SubElement element,
                                  const QWidget *widget) const
 {
     bool handled = false;
-    const QRect rect = controls::buttonSubElementRect(this, element, option, widget, handled);
+    QRect rect = controls::buttonSubElementRect(this, element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::textFieldSubElementRect(this, element, option, widget, handled);
     if (handled) {
         return rect;
     }
@@ -227,6 +269,18 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_PanelButtonTool:
         controls::drawToolButtonPanel(option, painter, widget);
+        return;
+    case PE_PanelLineEdit:
+        if (controls::drawTextFieldPanel(option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    case PE_FrameLineEdit:
+        if (controls::drawTextFieldFrame(option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
         return;
     default:
         QProxyStyle::drawPrimitive(element, option, painter, widget);
@@ -272,6 +326,12 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_ToolButtonLabel:
         controls::drawToolButtonLabel(this, option, painter, widget);
+        return;
+    case CE_FocusFrame:
+        if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawControl(element, option, painter, widget);
         return;
     default:
         QProxyStyle::drawControl(element, option, painter, widget);
