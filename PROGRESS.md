@@ -33,7 +33,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
 | `popovers.md` | tooltip/popup panels | pending |
-| `pop-up-and-pull-down-buttons.md` | combo/menu buttons | pending |
+| `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | pending |
@@ -631,3 +631,25 @@ symbol/clear glyphs when they are implemented as `QLineEdit` actions.
 
 Verification: `searchFieldMetricsRectsAndPainting` test and off-screen
 light/dark renders of all tiers, with value, placeholder and disabled.
+
+### Pop-up and pull-down buttons (`pop-up-and-pull-down-buttons.md`)
+
+These are the non-editable combo/toolbutton family:
+
+- Pop-up button → `QComboBox` (non-editable) or `QPushButton` with a menu.
+  The `CC_ComboBox` implementation already provides the exact reference
+  geometry: field height 16/20/24/28/36, menu-button column
+  20/24/28/28/36 wide, chevron background 16x12 / 20x16 / 24x20 / 24x24 /
+  30x30 at radius 2.5/3.5/4.5/5.5/6.5, text padding 7/10/12/14/18, and the
+  idle/pressed/disabled fills.
+- Pull-down button → `QToolButton` with `InstantPopup` / `QPushButton` with
+  a menu, rendered by the button module (rounded 6px at Rg, `8%` fill,
+  chevron indicator).
+- The reference's pill-shaped standalone 120px-wide button is reproduced by
+  the combo field (pill at Lg/XL, 6px radius at Rg, 5px at Sm, 4px at Mn) --
+  at Rg the reference itself uses `radius:6`.
+- Label: Medium at the tier size, chevron ink `rgba(0,0,0,0.85)` light /
+  `#FFFFFF` dark, `25%` when disabled.
+
+No additional QStyle surface is needed beyond the two modules above; the
+reference's blur/material layers are compositor effects.
