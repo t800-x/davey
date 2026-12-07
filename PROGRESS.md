@@ -495,8 +495,11 @@ Dock widgets:
   same active/inactive inks.
 - `PE_FrameDockWidget` draws a 15px-radius hairline frame around floating
   docks.
-- `PM_DockWidgetTitleMargin=8`, `TitleBarButtonMargin=2`, `FrameWidth=1`,
-  `SeparatorExtent/HandleExtent=6`.
+- `PM_DockWidgetTitleMargin=8`, `TitleBarButtonMargin=2`. Frame width,
+  separator extent and handle extent are delegated to the base style: the
+  reference does not specify QDockWidget chrome, and overriding them changes
+  application layouts (e.g. Dolphin's sidebar separator, which Breeze draws
+  at 1px).
 
 The `14×14` "Standard" traffic lights belong to the operating system's window
 decorations, which Qt does not draw (the window manager owns them) - not

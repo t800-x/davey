@@ -274,14 +274,11 @@ int dockWidgetPixelMetric(QStyle::PixelMetric metric, bool &handled)
     case QStyle::PM_DockWidgetTitleBarButtonMargin:
         handled = true;
         return 2;
-    case QStyle::PM_DockWidgetFrameWidth:
-        handled = true;
-        return 1;
-    case QStyle::PM_DockWidgetSeparatorExtent:
-    case QStyle::PM_DockWidgetHandleExtent:
-        handled = true;
-        return 6;
     default:
+        // PM_DockWidgetFrameWidth / SeparatorExtent / HandleExtent are left to
+        // the base style: the reference does not specify QDockWidget chrome,
+        // and overriding them changes application layouts (e.g. Dolphin's
+        // sidebar separator, which Breeze draws at 1px).
         handled = false;
         return 0;
     }
