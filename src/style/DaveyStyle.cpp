@@ -8,6 +8,7 @@
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
+#include "style/controls/SearchFieldStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/SidebarStyle.h"
 #include "style/controls/SliderStyle.h"
@@ -188,6 +189,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::buttonPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::searchFieldPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -444,6 +450,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
         return rect;
     }
 
+    rect = controls::searchFieldSubElementRect(element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
     rect = controls::textFieldSubElementRect(this, element, option, widget, handled);
     if (handled) {
         return rect;
@@ -506,6 +517,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         controls::drawToolButtonPanel(option, painter, widget);
         return;
     case PE_PanelLineEdit:
+        if (controls::drawSearchFieldPanel(option, painter, widget)) {
+            return;
+        }
         if (controls::drawTextFieldPanel(option, painter, widget)) {
             return;
         }
@@ -669,6 +683,9 @@ void DaveyStyle::drawControl(ControlElement element,
         controls::drawSidebarItem(this, option, painter, widget);
         return;
     case CE_FocusFrame:
+        if (controls::drawSearchFieldFocusFrame(this, option, painter, widget)) {
+            return;
+        }
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
             return;
         }

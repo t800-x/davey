@@ -34,7 +34,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
 | `popovers.md` | tooltip/popup panels | pending |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | pending |
-| `search-fields.md` | `QLineEdit` search variant | pending |
+| `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | pending |
 | `forms.md` | composed of the controls above | n/a (composition) |
@@ -602,3 +602,32 @@ responsibilities.
 Verification: `sidebarItemsMetricsRectsAndPainting` test and off-screen
 light/dark renders of a QTreeView sidebar with icons, selection and a
 disabled item.
+
+### Search fields (`search-fields.md`)
+
+A search field is a `QLineEdit` tagged with `searchField` /
+`daveySearchField` (or an object name containing "search", or
+`textFieldStyle="search"`). The text-field module keeps owning the widget's
+state (font, palette, focus frame, caret suppression); this module only
+changes how it is painted.
+
+- Pill-shaped field for every tier (`radius = height/2`).
+- Pads: `L6/R2` (Mn), `L6/R2.5` (Sm), `L8/R4` (Rg), `L8/R6` (Lg), `L10/R8` (XL).
+- Fill `#FFFFFF` light / `#1E1E1E` dark; disabled is the same color at half
+  alpha times the reference's overall `opacity:0.5`.
+- Border 1px `rgba(0,0,0,0.05)` light / `rgba(255,255,255,0.04)` dark
+  (`0.04` when disabled).
+- A magnifier glyph is drawn on the leading edge when the line edit has no
+  application-provided actions (so app-added search/clear actions are not
+  duplicated). Its reserved space is excluded from `SE_LineEditContents`.
+- Focus ring: `3.5px` + `1px` accent strokes at `50%` opacity, pill shaped.
+  The I-beam is drawn statically because the blink state belongs to
+  `TextFieldStyle`.
+- `PM_FocusFrameHMargin/VMargin = 8`, `PM_DefaultFrameWidth = 1`,
+  `PM_LineEditIconSize` per tier, `PM_LineEditIconMargin = 2`.
+
+Not expressible in QStyle: the reference's glass material and the
+symbol/clear glyphs when they are implemented as `QLineEdit` actions.
+
+Verification: `searchFieldMetricsRectsAndPainting` test and off-screen
+light/dark renders of all tiers, with value, placeholder and disabled.

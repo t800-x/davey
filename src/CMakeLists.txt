@@ -11,6 +11,8 @@ add_library(davey_style STATIC
     style/controls/ProgressStyle.cpp
     style/controls/RadioButtonStyle.h
     style/controls/RadioButtonStyle.cpp
+    style/controls/SearchFieldStyle.h
+    style/controls/SearchFieldStyle.cpp
     style/controls/ScrollbarStyle.h
     style/controls/ScrollbarStyle.cpp
     style/controls/SidebarStyle.h

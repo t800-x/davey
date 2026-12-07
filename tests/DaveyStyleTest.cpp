@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPainter>
@@ -744,6 +745,40 @@ private Q_SLOTS:
         style.drawPrimitive(QStyle::PE_FrameWindow, &option, &painter, &host);
         painter.end();
         QVERIFY(!canvas.isNull());
+    }
+
+    void searchFieldMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QLineEdit field;
+        field.setStyle(&style);
+        field.setProperty("searchField", true);
+        field.setPlaceholderText(QStringLiteral("Search"));
+        field.resize(160, 24);
+
+        QCOMPARE(style.pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &field), 8);
+        QCOMPARE(style.pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, &field), 1);
+
+        QStyleOptionFrame option;
+        option.initFrom(&field);
+        option.rect = QRect(0, 0, 160, 24);
+        option.lineWidth = 1;
+
+        const QRect contents =
+            style.subElementRect(QStyle::SE_LineEditContents, &option, &field);
+        QVERIFY(option.rect.contains(contents));
+        QVERIFY(contents.left() >= 8);
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawPrimitive(QStyle::PE_PanelLineEdit, &option, &painter, &field);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        // Pill: the top-left corner stays transparent while the middle is filled.
+        const QImage image = canvas.toImage();
+        QVERIFY(qAlpha(image.pixel(1, 1)) < qAlpha(image.pixel(80, 12)));
     }
 
     void disclosureIndicators()
