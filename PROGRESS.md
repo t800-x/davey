@@ -20,7 +20,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `group-boxes.md` | `CC_GroupBox`, `PE_FrameGroupBox` | done |
 | `tooltips.md` | `PE_PanelTipLabel`, palette | done |
 | `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | done |
-| `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | pending |
+| `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | done |
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | pending |
 | `sliders.md` | `CC_Slider` | pending |
 | `progress-indicators.md` | `CE_ProgressBar*` | pending |
@@ -157,3 +157,43 @@ through `WA_Mac*Size` attributes or the `sizeTier`/`controlSize`/
 
 Verification: `checkBoxMetricsRectsAndPainting` test and off-screen renders
 of every tier/state in light and dark.
+
+### Radio buttons (`toggles-radio-buttons.md`)
+
+Per-tier metrics (indicator / label / gap / vertical pad / dot / dash):
+
+| tier | indicator | label | gap | pad | dot | dash |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 Mn | 12 | 10px | 3 | 1 | 4 | 5.5×1.7 |
+| 2 Sm | 14 | 11px | 3 | 2 | 4.8 | 6.5×2 |
+| 3 Rg | 16 | 13px | 3 | 4 | 4.8 | 6.5×2 |
+| 4 Lg | 18 | 13px | 5 | 5 | 5 | 8×2 |
+| 5 XL | 18 | 13px | 7 | 9 | 5 | 8×2 |
+
+- Shape is a true circle (`radius:100`, `smooth=0.6` applies to the mixed
+  dash only). The checked mark is a centered dot; mixed is a rounded dash.
+- Colors follow the same state model as checkboxes:
+  - unchecked: idle `10%` overlay, pressed `19%`, disabled `3%` (inactive) /
+    `5%` (active); over-glass idle `14%` dark / `15%` light, disabled `5%`
+    (with the `1px rgba(0,0,0,0.02)` inner shadow for active light
+    over-glass).
+  - checked/mixed, inactive window: neutral fill (`10%` dark, `14%` light),
+    mark at `70%` (`22%` disabled).
+  - checked/mixed, active window: accent fill with `5%` overlay (`8%` dark /
+    `7%` light pressed); disabled uses `45%` opacity and `50%` mark.
+  - Label: dark enabled `#FFFFFF` when the window is inactive and
+    `rgba(255,255,255,0.96)` when active (over-glass always `0.96`); light
+    `#363636`. Disabled: dark `rgba(255,255,255,0.25)` inactive /
+    `#4C4C4C` active, light `#B2B2B2`.
+- Mixed radio state is not reachable through `QRadioButton` itself, but the
+  primitive renders it when `State_NoChange` is passed (as the design shows).
+- Focus ring: same accessibility addition as checkboxes (1.5px accent ring at
+  `75%` alpha when keyboard focus is shown).
+
+Implemented through `CE_RadioButton`, `PE_IndicatorRadioButton`,
+`CT_RadioButton`, `SE_RadioButtonIndicator/Contents/FocusRect/ClickRect`,
+`PM_ExclusiveIndicatorWidth`, `PM_ExclusiveIndicatorHeight` and
+`PM_RadioButtonLabelSpacing`.
+
+Verification: `radioButtonMetricsRectsAndPainting` test and off-screen
+light/dark renders.

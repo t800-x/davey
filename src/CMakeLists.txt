@@ -5,6 +5,8 @@ add_library(davey_style STATIC
     style/StyleHelpers.cpp
     style/controls/MenuStyle.h
     style/controls/MenuStyle.cpp
+    style/controls/RadioButtonStyle.h
+    style/controls/RadioButtonStyle.cpp
     style/controls/ScrollbarStyle.h
     style/controls/ScrollbarStyle.cpp
     style/controls/ButtonStyle.h

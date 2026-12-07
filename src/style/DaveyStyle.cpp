@@ -3,6 +3,7 @@
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuStyle.h"
+#include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
@@ -175,6 +176,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::radioButtonPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -274,6 +280,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_RadioButton) {
+        bool handled = false;
+        const QSize result = controls::radioButtonSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -293,6 +307,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
     }
 
     rect = controls::checkBoxSubElementRect(option, element, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::radioButtonSubElementRect(option, element, widget, handled);
     if (handled) {
         return rect;
     }
@@ -337,6 +356,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_IndicatorCheckBox:
         controls::drawCheckBoxIndicator(option, painter, widget);
+        return;
+    case PE_IndicatorRadioButton:
+        controls::drawRadioButtonIndicator(option, painter, widget);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
@@ -391,6 +413,9 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_CheckBox:
         controls::drawCheckBox(this, option, painter, widget);
+        return;
+    case CE_RadioButton:
+        controls::drawRadioButton(this, option, painter, widget);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
