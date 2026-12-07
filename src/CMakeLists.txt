@@ -13,6 +13,8 @@ add_library(davey_style STATIC
     style/controls/GroupBoxStyle.cpp
     style/controls/TextFieldStyle.h
     style/controls/TextFieldStyle.cpp
+    style/controls/TooltipStyle.h
+    style/controls/TooltipStyle.cpp
 )
 
 target_include_directories(davey_style

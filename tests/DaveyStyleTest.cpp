@@ -3,7 +3,9 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QGroupBox>
+#include <QLabel>
 #include <QMenu>
+#include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
 #include <QScrollBar>
@@ -185,6 +187,32 @@ private Q_SLOTS:
         canvas.fill(Qt::transparent);
         box.render(&canvas);
         QVERIFY(!canvas.isNull());
+    }
+
+    void tooltipMetricsPaletteAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.styleHint(QStyle::SH_ToolTip_Mask), 0);
+        QCOMPARE(style.styleHint(QStyle::SH_ToolTipLabel_Opacity), 255);
+
+        QPalette palette;
+        style.polish(palette);
+        QCOMPARE(palette.color(QPalette::Inactive, QPalette::ToolTipText),
+                 QColor(0x4C, 0x4C, 0x4C));
+
+        QLabel label(QStringLiteral("This is a tooltip."));
+        label.setWindowFlags(Qt::ToolTip);
+        QStyleOption option;
+        option.initFrom(&label);
+        option.rect = QRect(0, 0, 98, 19);
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawPrimitive(QStyle::PE_PanelTipLabel, &option, &painter, &label);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+        QVERIFY(qAlpha(canvas.toImage().pixel(49, 9)) > 0);
     }
 };
 

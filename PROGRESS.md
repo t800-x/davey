@@ -18,7 +18,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | design-reference | QStyle surface | Status |
 | --- | --- | --- |
 | `group-boxes.md` | `CC_GroupBox`, `PE_FrameGroupBox` | done |
-| `tooltips.md` | `PE_PanelTipLabel`, palette | pending |
+| `tooltips.md` | `PE_PanelTipLabel`, palette | done |
 | `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | pending |
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | pending |
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | pending |
@@ -73,3 +73,38 @@ Implementation (`src/style/controls/GroupBoxStyle.cpp`):
 
 Verification: `groupBoxRectsAndPainting` test (rect containment + render) and
 off-screen light/dark renders.
+
+### Tooltips (`tooltips.md`)
+
+Spec:
+
+- Dark: `98x19`, pad `T:3 R:6 B:3 L:6`, fill `rgba(38,38,38,0.8)`, radius `0`,
+  shadow `(0,2) b=8 rgba(0,0,0,0.2); (0,0) b=2 rgba(0,0,0,0.4)`,
+  inner shadow `(0,0) b=0 sp=0.6 rgba(255,255,255,0.15)`,
+  label `SFPro-Medium 11px rgba(255,255,255,0.96)` line-height `13`.
+- Light: same geometry, fill `rgba(231,231,231,0.85)`, no inner shadow,
+  label `SFPro-Medium 11px #4C4C4C`.
+
+Implementation (`src/style/controls/TooltipStyle.cpp`):
+
+- `PE_PanelTipLabel` paints the square (`radius=0`) panel with the exact
+  fill alpha; dark additionally gets the `0.6px` inner white highlight
+  (`0.15` alpha, drawn as a 1px rect inset `0.5px`).
+- `polish(QWidget*)` recognises `QTipLabel` tooltip windows: enables
+  `WA_TranslucentBackground`, sets `SFPro-Medium`-equivalent `11px` Medium
+  font, and installs the tooltip ink.
+- Padding: `QTipLabel` uses a uniform label margin + 1px indent. We return
+  `PM_ToolTipLabelFrameWidth = 2` (→ 3px margin) and add contents margins
+  `(2,0,3,0)`, producing exactly `L6 R6 T3 B3`.
+- `SH_ToolTip_Mask = 0` (square panel needs no mask) and
+  `SH_ToolTipLabel_Opacity = 255` (alpha is in the fill, not the window).
+- `polish(QPalette&)` sets `ToolTipBase`/`ToolTipText` for all color groups
+  to the spec values.
+
+Not expressible in QStyle: the backdrop blur and the outer drop shadow.
+Documented as compositor effects (the menu control applies them through
+`KWindowEffects`; tooltips stay within QStyle here).
+
+Verification: `tooltipMetricsPaletteAndPainting` test and off-screen
+light/dark renders. Actual widget is `96x21` instead of `98x19` because the
+available font's line height is `15px` instead of the spec's `13px`.

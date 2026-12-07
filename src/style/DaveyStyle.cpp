@@ -4,6 +4,7 @@
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/TextFieldStyle.h"
+#include "style/controls/TooltipStyle.h"
 
 #include <QEvent>
 #include <QLineEdit>
@@ -52,6 +53,7 @@ QStyle *DaveyStyle::resolveBaseStyle(QStyle *explicitBaseStyle)
 void DaveyStyle::polish(QPalette &palette)
 {
     QProxyStyle::polish(palette);
+    controls::tooltipPolishPalette(palette);
 }
 
 void DaveyStyle::polish(QWidget *widget)
@@ -80,6 +82,10 @@ void DaveyStyle::polish(QWidget *widget)
         if (controls::polishTextField(lineEdit, this)) {
             return;
         }
+    }
+
+    if (controls::polishTooltip(widget)) {
+        return;
     }
 
     QProxyStyle::polish(widget);
@@ -111,6 +117,10 @@ void DaveyStyle::unpolish(QWidget *widget)
         if (controls::unpolishTextField(lineEdit, this)) {
             return;
         }
+    }
+
+    if (controls::unpolishTooltip(widget)) {
+        return;
     }
 
     QProxyStyle::unpolish(widget);
@@ -154,6 +164,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::tooltipPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -184,6 +199,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::groupBoxStyleHint(hint, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::tooltipStyleHint(hint, handled);
     if (handled) {
         return value;
     }
@@ -292,6 +312,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_FrameGroupBox:
         controls::drawGroupBoxPanel(option, painter);
+        return;
+    case PE_PanelTipLabel:
+        controls::drawTooltipPanel(option, painter);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
