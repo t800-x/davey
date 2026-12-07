@@ -22,7 +22,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | done |
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | done |
 | `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | done |
-| `sliders.md` | `CC_Slider` | pending |
+| `sliders.md` | `CC_Slider` | done |
 | `progress-indicators.md` | `CE_ProgressBar*` | pending |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | pending |
 | `steppers.md` | `CC_SpinBox` | pending |
@@ -237,3 +237,49 @@ Per-tier track / knob:
 
 Verification: `switchMetricsRectsAndPainting` test and off-screen light/dark
 renders of all tiers and states.
+
+### Sliders (`sliders.md`)
+
+Per-tier metrics (widget height / track / idle knob / pressed knob):
+
+| tier | height | track | knob | pressed |
+| --- | --- | --- | --- | --- |
+| 1 Mn | 16 | 4 | 16×12 | 20×15 |
+| 2 Sm | 20 | 4 | 18×14 | 23×18 |
+| 3 Rg | 24 | 6 | 20×16 | 25×20 |
+| 4 Lg | 28 | 6 | 24×20 | 30×25 |
+| 5 XL | 36 | 6 | 24×20 | 30×25 |
+
+Ticked sliders use narrower/taller knobs for the two smallest tiers exactly
+as in the reference: `8×16` / `10×18` idle and `10×20` / `13×23` pressed.
+
+- Track: unfilled `rgba(0,0,0,0.1)` light / `rgba(255,255,255,0.1)` dark
+  (over-glass `0.15` / `0.14`), pill radius, height 6 (4 for Mn/Sm).
+- Filled portion: `#0088FF` light / `#0091FF` dark (light over-glass
+  darkened by `8%`), from the track start (or the midpoint for
+  center-biased sliders) to the knob center, minimum 1px as in the reference.
+- Knob: white pill, `(0,0.5) b=6 rgba(0,0,0,0.12)` shadow approximated with
+  layered capsules. Pressed knob expands to the reference size and gets the
+  `2px #D9D9D9` rim. The handle rect itself stays at the idle size so Qt's
+  hit-testing and dragging remain stable.
+- Ticks: `2×2` pill dots at `tickInterval` positions, above/below (or
+  left/right) the track; `rgba(0,0,0,0.25)` light / white `0.25` dark, `0.1`
+  when disabled, and the center tick grows to `2×4` with `0.85` alpha in
+  center-biased mode.
+- Center-biased mode: maps to the `centerBiased` / `daveyCenterBiased`
+  widget property (or `sliderStyle="center"`), since Qt has no such concept.
+  The `2px` midpoint marker is `#B2B2B2` light / `#4C4C4C` dark.
+- Groove is inset by half the knob width and the handle travels the full
+  remaining span, so `QSlider`'s own `pixelPosToRangeValue()` math stays
+  correct. Upside-down/RTL mapping uses `QStyleOptionSlider::upsideDown`.
+- `PM_SliderThickness/Length/ControlThickness/TickmarkOffset/SpaceAvailable`
+  are provided per tier.
+- Focus ring: 1.5px accent ring at `75%` alpha around the knob on keyboard
+  focus (accessibility addition; not specified).
+
+Not expressible in QStyle: the reference's liquid-glass blur, the knob's
+multi-layer inner shadows/glow and the outer drop shadows. These are
+approximated or documented.
+
+Verification: `sliderMetricsRectsAndPainting` test and off-screen light/dark
+renders (horizontal, vertical, ticked, center-biased, disabled, all tiers).

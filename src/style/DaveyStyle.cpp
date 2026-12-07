@@ -5,6 +5,7 @@
 #include "style/controls/MenuStyle.h"
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
+#include "style/controls/SliderStyle.h"
 #include "style/controls/SwitchStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
@@ -183,6 +184,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::radioButtonPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::sliderPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -465,6 +471,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
     case CC_GroupBox:
         controls::drawGroupBox(this, option, painter, widget);
         return;
+    case CC_Slider:
+        controls::drawSlider(this, option, painter, widget);
+        return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
         return;
@@ -492,6 +501,14 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
         }
     }
 
+    if (control == CC_Slider) {
+        bool handled = false;
+        const QRect rect = controls::sliderSubControlRect(this, option, subControl, widget, handled);
+        if (handled) {
+            return rect;
+        }
+    }
+
     return QProxyStyle::subControlRect(control, option, subControl, widget);
 }
 
@@ -503,6 +520,14 @@ QStyle::SubControl DaveyStyle::hitTestComplexControl(ComplexControl control,
     if (control == CC_ScrollBar) {
         bool handled = false;
         const SubControl sc = controls::scrollBarHitTestComplexControl(this, option, pos, widget, handled);
+        if (handled) {
+            return sc;
+        }
+    }
+
+    if (control == CC_Slider) {
+        bool handled = false;
+        const SubControl sc = controls::sliderHitTestComplexControl(option, pos, handled);
         if (handled) {
             return sc;
         }

@@ -11,6 +11,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
+#include <QSlider>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 #include <QStyleOptionGroupBox>
@@ -364,6 +365,64 @@ private Q_SLOTS:
         const QColor fill = activeImage.pixelColor(2, 8);
         QVERIFY(fill.alpha() > 200);
         QVERIFY(fill.blue() > fill.red());
+    }
+
+    void sliderMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_SliderThickness), 24);
+        QCOMPARE(style.pixelMetric(QStyle::PM_SliderLength), 20);
+        QCOMPARE(style.pixelMetric(QStyle::PM_SliderControlThickness), 16);
+
+        QSlider slider(Qt::Horizontal);
+        slider.setStyle(&style);
+        slider.setRange(0, 100);
+        slider.setValue(40);
+        slider.resize(140, 24);
+
+        QStyleOptionSlider option;
+        option.initFrom(&slider);
+        option.orientation = Qt::Horizontal;
+        option.minimum = 0;
+        option.maximum = 100;
+        option.sliderPosition = 40;
+        option.sliderValue = 40;
+        option.pageStep = 10;
+        option.singleStep = 1;
+        option.subControls = QStyle::SC_All;
+
+        const QRect groove =
+            style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, &slider);
+        QCOMPARE(groove.height(), 6);
+        QVERIFY(groove.width() > 0);
+
+        const QRect handle =
+            style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider);
+        QCOMPARE(handle.size(), QSize(20, 16));
+        QVERIFY(groove.contains(handle.center()));
+        QCOMPARE(style.hitTestComplexControl(QStyle::CC_Slider, &option, handle.center(), &slider),
+                 QStyle::SC_SliderHandle);
+
+        option.sliderPosition = 0;
+        QCOMPARE(style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider).left(), 0);
+        option.sliderPosition = 100;
+        QCOMPARE(style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider).right(), 139);
+        option.sliderPosition = 40;
+
+        QPixmap canvas(slider.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawComplexControl(QStyle::CC_Slider, &option, &painter, &slider);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        option.orientation = Qt::Vertical;
+        const QRect vGroove =
+            style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, &slider);
+        QCOMPARE(vGroove.width(), 6);
+        const QRect vHandle =
+            style.subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, &slider);
+        QCOMPARE(vHandle.size(), QSize(16, 20));
     }
 };
 
