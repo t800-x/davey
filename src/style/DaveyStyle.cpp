@@ -1,11 +1,14 @@
 #include "style/DaveyStyle.h"
+#include "style/controls/ButtonStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 
 #include <QEvent>
 #include <QMenu>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QStyleFactory>
+#include <QToolButton>
 
 namespace davey {
 
@@ -59,6 +62,16 @@ void DaveyStyle::polish(QWidget *widget)
         return;
     }
 
+    if (auto *toolButton = qobject_cast<QToolButton *>(widget)) {
+        controls::polishButton(toolButton);
+        return;
+    }
+
+    if (auto *pushButton = qobject_cast<QPushButton *>(widget)) {
+        controls::polishButton(pushButton);
+        return;
+    }
+
     QProxyStyle::polish(widget);
 }
 
@@ -71,6 +84,16 @@ void DaveyStyle::unpolish(QWidget *widget)
 
     if (auto *scrollBar = qobject_cast<QScrollBar *>(widget)) {
         controls::unpolishScrollBar(scrollBar);
+        return;
+    }
+
+    if (auto *toolButton = qobject_cast<QToolButton *>(widget)) {
+        controls::unpolishButton(toolButton);
+        return;
+    }
+
+    if (auto *pushButton = qobject_cast<QPushButton *>(widget)) {
+        controls::unpolishButton(pushButton);
         return;
     }
 
@@ -101,6 +124,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::buttonPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -116,6 +144,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::scrollBarStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::buttonStyleHint(hint, handled);
     if (handled) {
         return value;
     }
@@ -148,7 +181,28 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_PushButton || type == CT_ToolButton) {
+        bool handled = false;
+        const QSize result = controls::buttonSizeFromContents(type, option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
+}
+
+QRect DaveyStyle::subElementRect(SubElement element,
+                                 const QStyleOption *option,
+                                 const QWidget *widget) const
+{
+    bool handled = false;
+    const QRect rect = controls::buttonSubElementRect(this, element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    return QProxyStyle::subElementRect(element, option, widget);
 }
 
 void DaveyStyle::drawPrimitive(PrimitiveElement element,
@@ -164,6 +218,15 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_PanelScrollAreaCorner:
         controls::drawScrollAreaCorner(option, painter);
+        return;
+    case PE_PanelButtonCommand:
+    case PE_PanelButtonBevel:
+        controls::drawButtonPanel(option, painter, widget);
+        return;
+    case PE_FrameDefaultButton:
+        return;
+    case PE_PanelButtonTool:
+        controls::drawToolButtonPanel(option, painter, widget);
         return;
     default:
         QProxyStyle::drawPrimitive(element, option, painter, widget);
@@ -198,6 +261,18 @@ void DaveyStyle::drawControl(ControlElement element,
     case CE_ScrollBarSlider:
         controls::drawScrollBarSlider(option, painter);
         return;
+    case CE_PushButton:
+        controls::drawPushButton(this, option, painter, widget);
+        return;
+    case CE_PushButtonBevel:
+        controls::drawPushButtonBevel(this, option, painter, widget);
+        return;
+    case CE_PushButtonLabel:
+        controls::drawPushButtonLabel(this, option, painter, widget);
+        return;
+    case CE_ToolButtonLabel:
+        controls::drawToolButtonLabel(this, option, painter, widget);
+        return;
     default:
         QProxyStyle::drawControl(element, option, painter, widget);
         return;
@@ -212,6 +287,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
     switch (control) {
     case CC_ScrollBar:
         controls::drawScrollBar(this, option, painter, widget);
+        return;
+    case CC_ToolButton:
+        controls::drawToolButton(this, option, painter, widget);
         return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);

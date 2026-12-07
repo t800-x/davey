@@ -38,6 +38,10 @@ public:
                            const QSize &size,
                            const QWidget *widget) const override;
 
+    QRect subElementRect(SubElement element,
+                         const QStyleOption *option,
+                         const QWidget *widget = nullptr) const override;
+
     void drawPrimitive(PrimitiveElement element,
                        const QStyleOption *option,
                        QPainter *painter,

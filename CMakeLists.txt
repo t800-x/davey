@@ -38,3 +38,15 @@ if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     add_subdirectory(tests)
 endif()
+
+find_program(QMAKE6_EXECUTABLE NAMES qmake6 qmake-qt6 qmake)
+if(QMAKE6_EXECUTABLE)
+    execute_process(
+        COMMAND "${QMAKE6_EXECUTABLE}" -query QT_INSTALL_PLUGINS
+        OUTPUT_VARIABLE QT_INSTALL_PLUGINS
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    set(DAVEY_STYLE_INSTALL_DIR "${QT_INSTALL_PLUGINS}/styles")
+else()
+    set(DAVEY_STYLE_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/plugins/styles")
+endif()

@@ -7,6 +7,8 @@ add_library(davey_style STATIC
     style/controls/MenuStyle.cpp
     style/controls/ScrollbarStyle.h
     style/controls/ScrollbarStyle.cpp
+    style/controls/ButtonStyle.h
+    style/controls/ButtonStyle.cpp
 )
 
 target_include_directories(davey_style
