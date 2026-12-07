@@ -6,6 +6,7 @@
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
+#include "style/controls/PopoverStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/SearchFieldStyle.h"
@@ -168,7 +169,12 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
                             const QWidget *widget) const
 {
     bool handled = false;
-    int value = controls::menuPixelMetric(metric, option, widget, handled);
+    int value = controls::popoverPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::menuPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -500,7 +506,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
 {
     switch (element) {
     case PE_PanelMenu:
-        controls::drawMenuPanel(option, painter);
+        if (!controls::drawPopoverPanel(option, painter, widget)) {
+            controls::drawMenuPanel(option, painter);
+        }
         return;
     case PE_FrameMenu:
         return;

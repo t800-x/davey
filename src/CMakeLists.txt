@@ -7,6 +7,8 @@ add_library(davey_style STATIC
     style/controls/MenuBarStyle.cpp
     style/controls/MenuStyle.h
     style/controls/MenuStyle.cpp
+    style/controls/PopoverStyle.h
+    style/controls/PopoverStyle.cpp
     style/controls/ProgressStyle.h
     style/controls/ProgressStyle.cpp
     style/controls/RadioButtonStyle.h

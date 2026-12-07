@@ -811,6 +811,31 @@ private Q_SLOTS:
         QVERIFY(!arrow.isNull());
     }
 
+    void popoverPanelVariant()
+    {
+        davey::DaveyStyle style;
+        QMenu menu;
+        menu.setStyle(&style);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuHMargin, nullptr, &menu), 5);
+
+        menu.setProperty("popover", true);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuHMargin, nullptr, &menu), 16);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuVMargin, nullptr, &menu), 16);
+
+        QStyleOption option;
+        option.initFrom(&menu);
+        option.rect = QRect(0, 0, 230, 230);
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawPrimitive(QStyle::PE_PanelMenu, &option, &painter, &menu);
+        painter.end();
+
+        const QImage image = canvas.toImage();
+        QVERIFY(qAlpha(image.pixel(1, 1)) < qAlpha(image.pixel(115, 115)));
+    }
+
     void sidebarItemsMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;

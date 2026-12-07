@@ -32,7 +32,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
-| `popovers.md` | tooltip/popup panels | pending |
+| `popovers.md` | QMenu popover variant | done (partial) |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
@@ -653,3 +653,24 @@ These are the non-editable combo/toolbutton family:
 
 No additional QStyle surface is needed beyond the two modules above; the
 reference's blur/material layers are compositor effects.
+
+### Popovers (`popovers.md`)
+
+QtWidgets has no popover widget; `QMenu` is the only standard popup that paints
+through `PE_PanelMenu`, so a popover is a `QMenu` tagged with `popover` /
+`daveyPopover` (or an object name containing "popover").
+
+- Panel: 20px squircle body.
+  - Light fill: `rgba(255,255,255,0.7)` over `rgba(191,191,191,0.1)`.
+  - Dark fill: `rgba(26,26,26,0.5)` over `rgba(26,26,26,0.9)`.
+  - Inner rim: 1px `rgba(102,102,102,0.15)` light / `0.4` dark.
+- Content margins `16px` (the reference does not specify the body padding;
+  this is a layout choice for the 230x230 body).
+- Anchoring cartouche/tail (north/south/east/west, center/leading/trailing)
+  cannot be expressed through QStyle: it requires changing the popup window
+  geometry outside the body.
+- The menu's existing blur/shadow uses its 12px menu radius rather than the
+  popover's 20px; `KWindowEffects`/`KWindowShadow` are outside QStyle and the
+  menu module is not modified.
+
+Verification: `popoverPanelVariant` test (margins + rounded panel pixels).
