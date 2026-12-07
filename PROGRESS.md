@@ -38,7 +38,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | pending |
-| `forms.md` | composed of the controls above | n/a (composition) |
+| `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
 | `materials.md` | translucent window materials | partial (KWindowEffects) |
 | `color-wells.md`, `image-wells.md` | no QtWidgets control | n/a |
 | `notifications.md` | no QtWidgets control | n/a |
@@ -710,3 +710,14 @@ large shadow, the modal dimming overlay, and the button row's 28px pill shape
 concerns documented for the application.
 
 Verification: `dialogButtonLayoutHint` test (shared with dialogs).
+
+### Forms (`forms.md`)
+
+Forms are pure composition: a 12px-radius panel containing rows of labels,
+text fields, combo boxes, steppers, radio buttons, toggles, disclosure
+chevrons, push buttons and arrow buttons, each with a hairline separator.
+Every one of those widgets is implemented by its own module (text fields,
+combo boxes, spin boxes, radio buttons, switches, disclosure indicators,
+buttons). The form panel/row separators and the label typography are
+application/delegate layout, not QStyle elements, so no additional style
+surface is needed.
