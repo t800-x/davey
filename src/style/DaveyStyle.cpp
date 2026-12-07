@@ -8,7 +8,6 @@
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
-#include "style/controls/PaletteStyle.h"
 #include "style/controls/PopoverStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
@@ -72,8 +71,9 @@ QStyle *DaveyStyle::resolveBaseStyle(QStyle *explicitBaseStyle)
 
 void DaveyStyle::polish(QPalette &palette)
 {
+    // Keep the system palette (including its accent color). The design
+    // reference colors are a separate color theme, not part of the controls.
     QProxyStyle::polish(palette);
-    controls::applyDesignPalette(palette);
     controls::tooltipPolishPalette(palette);
 }
 
@@ -249,11 +249,6 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::tabBarPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::toolBarPixelMetric(metric, handled);
     if (handled) {
         return value;
     }

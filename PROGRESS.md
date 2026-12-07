@@ -37,7 +37,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
-| `colors.md` | `polish(QPalette)` | done |
+| `colors.md` | `polish(QPalette)` | deferred (separate color theme) |
 | `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
 | `materials.md` | translucent window materials | n/a for QStyle (fills approximated) |
 | `color-wells.md` | `QPushButton` color-well variant | done |
@@ -468,9 +468,10 @@ Toolbar:
   dark).
 - `PE_IndicatorToolBarHandle`: 3×3 grid of 2px dots at `28%` overlay.
 - `PE_IndicatorToolBarSeparator`: 1px line at `10%` overlay.
-- `PM_ToolBarFrameWidth=0`, `HandleExtent=8`, `ItemSpacing=0`,
-  `ItemMargin=2`, `SeparatorExtent=11`, `ExtensionExtent=16`,
-  `IconSize=16`.
+- Toolbar pixel metrics are delegated to the base style (the reference does
+  not specify them; shrinking `ItemMargin`/`IconSize` made application
+  toolbars such as Dolphin's shorter than native).
+- The container is square - no corner radius.
 - Toolbar buttons, segmented controls, search fields, pop-up/pull-down buttons
   in a toolbar are covered by their own modules (toolbar buttons already
   render with the over-glass button variant).
@@ -726,33 +727,18 @@ buttons). The form panel/row separators and the label typography are
 application/delegate layout, not QStyle elements, so no additional style
 surface is needed.
 
-### Colors (`colors.md`)
+### Colors (`colors.md`) - deferred
 
-Applied globally through `DaveyStyle::polish(QPalette&)`:
+`colors.md` describes a complete color theme (background overlay ramp, label
+ramp, accent variants, swatches), not control geometry. It is treated as a
+separate theme and is **not applied by the style**: the system palette is
+kept as-is, and every control queries the accent from
+`QPalette::Accent` (Qt 6.6+) with a fallback to `QPalette::Highlight`
+(`style::accentColor`). Only control-specific colors from the other reference
+documents are hardcoded inside their modules.
 
-- Label ramp (the reference's solid values):
-  - Dark: primary `rgba(255,255,255,0.96)`, secondary `#8A8A8A`,
-    tertiary `#4C4C4C`, quaternary `#262626`, quinary `#121212`,
-    seximal `rgba(255,255,255,0.03)`.
-  - Light: primary `#363636`, secondary `#737373`, tertiary `#B2B2B2`,
-    quaternary `#D9D9D9`, quinary `#E6E6E6`, seximal `rgba(0,0,0,0.03)`.
-- Accent blue `#0091FF` dark / `#0088FF` light.
-- Window/Base `#1E1E1E` dark / `#FFFFFF` light (windows.md), used by the
-  window, text-field, combo, spin-box and menu panels.
-- Palette roles:
-  - `WindowText/Text/ButtonText = primary`
-  - `PlaceholderText = secondary`
-  - `Highlight/Accent = accent`, `HighlightedText = white`
-  - `Link = accent`, `LinkVisited = purple #DB34F2 / #CB30E0`
-  - `Light/Midlight/Mid/Dark/Shadow = quinary/quaternary/tertiary/
-    secondary/black-or-grey`
-  - `Base = window color`, `AlternateBase = seximal`
-  - Disabled group: text roles at `25%`, Base at `50%`, Highlight at `40%`,
-    HighlightedText at `50%`.
-- Active and Inactive groups get the same colors; controls that
-  differentiate window activity do so in their own drawing code.
-
-Verification: `designPaletteColors` test (light and dark roles).
+The earlier palette override was removed; `systemPaletteAndAccentPreserved`
+guards that the style does not replace the system window color or accent.
 
 ### Color wells (`color-wells.md`)
 

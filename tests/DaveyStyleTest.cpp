@@ -680,8 +680,6 @@ private Q_SLOTS:
         davey::DaveyStyle style;
         QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarHeight), 24);
         QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarButtonSize), 10);
-        QCOMPARE(style.pixelMetric(QStyle::PM_ToolBarFrameWidth), 0);
-        QCOMPARE(style.pixelMetric(QStyle::PM_ToolBarHandleExtent), 8);
 
         QWidget host;
         QStyleOptionTitleBar option;
@@ -909,30 +907,27 @@ private Q_SLOTS:
         QVERIFY(image.pixelColor(24, 12) != image.pixelColor(1, 1));
     }
 
-    void designPaletteColors()
+    void systemPaletteAndAccentPreserved()
     {
         davey::DaveyStyle style;
 
-        QPalette light;
-        light.setColor(QPalette::Window, Qt::white);
-        style.polish(light);
-        QCOMPARE(light.color(QPalette::Active, QPalette::Window), QColor(Qt::white));
-        QCOMPARE(light.color(QPalette::Active, QPalette::Text), QColor(0x36, 0x36, 0x36));
-        QCOMPARE(light.color(QPalette::Active, QPalette::PlaceholderText), QColor(0x73, 0x73, 0x73));
-        QCOMPARE(light.color(QPalette::Active, QPalette::Highlight), QColor(0x00, 0x88, 0xFF));
-        QCOMPARE(light.color(QPalette::Active, QPalette::HighlightedText), QColor(Qt::white));
-        QCOMPARE(light.color(QPalette::Disabled, QPalette::Text).rgba(),
-                 QColor(0x36, 0x36, 0x36, 64).rgba());
+        QPalette palette;
+        const QColor window(0x24, 0x26, 0x2A);
+        const QColor accent(0xFF, 0x2D, 0x55);
+        palette.setColor(QPalette::Window, window);
+        palette.setColor(QPalette::Active, QPalette::Window, window);
+        palette.setColor(QPalette::Active, QPalette::Highlight, accent);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        palette.setColor(QPalette::Active, QPalette::Accent, accent);
+#endif
+        style.polish(palette);
 
-        QPalette dark;
-        dark.setColor(QPalette::Window, QColor(0x1E, 0x1E, 0x1E));
-        style.polish(dark);
-        QCOMPARE(dark.color(QPalette::Active, QPalette::Window), QColor(0x1E, 0x1E, 0x1E));
-        QCOMPARE(dark.color(QPalette::Active, QPalette::Base), QColor(0x1E, 0x1E, 0x1E));
-        QCOMPARE(dark.color(QPalette::Active, QPalette::Text).rgba(),
-                 QColor(255, 255, 255, 245).rgba());
-        QCOMPARE(dark.color(QPalette::Active, QPalette::PlaceholderText), QColor(0x8A, 0x8A, 0x8A));
-        QCOMPARE(dark.color(QPalette::Active, QPalette::Highlight), QColor(0x00, 0x91, 0xFF));
+        // The style must not replace the system palette or its accent.
+        QCOMPARE(palette.color(QPalette::Active, QPalette::Window), window);
+        QCOMPARE(palette.color(QPalette::Active, QPalette::Highlight), accent);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        QCOMPARE(palette.color(QPalette::Active, QPalette::Accent), accent);
+#endif
     }
 };
 
