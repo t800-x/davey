@@ -12,6 +12,8 @@
 #include "style/controls/SpinBoxStyle.h"
 #include "style/controls/SwitchStyle.h"
 #include "style/controls/TabBarStyle.h"
+#include "style/controls/TitleBarStyle.h"
+#include "style/controls/ToolBarStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
 
@@ -228,6 +230,21 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::tabBarPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::toolBarPixelMetric(metric, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::titleBarPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::dockWidgetPixelMetric(metric, handled);
     if (handled) {
         return value;
     }
@@ -469,6 +486,18 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
     case PE_FrameTabBarBase:
         // Segmented controls have no base line; the container fill covers it.
         return;
+    case PE_PanelToolBar:
+        controls::drawToolBarPanel(option, painter);
+        return;
+    case PE_IndicatorToolBarHandle:
+        controls::drawToolBarHandle(option, painter);
+        return;
+    case PE_IndicatorToolBarSeparator:
+        controls::drawToolBarSeparator(option, painter);
+        return;
+    case PE_FrameDockWidget:
+        controls::drawDockWidgetFrame(option, painter);
+        return;
     case PE_PanelTipLabel:
         controls::drawTooltipPanel(option, painter);
         return;
@@ -575,6 +604,12 @@ void DaveyStyle::drawControl(ControlElement element,
     case CE_TabBarTabLabel:
         controls::drawTabBarTabLabel(this, option, painter, widget);
         return;
+    case CE_ToolBar:
+        controls::drawToolBarPanel(option, painter);
+        return;
+    case CE_DockWidgetTitle:
+        controls::drawDockWidgetTitle(option, painter);
+        return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
             return;
@@ -610,6 +645,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
         return;
     case CC_SpinBox:
         controls::drawSpinBox(this, option, painter, widget);
+        return;
+    case CC_TitleBar:
+        controls::drawTitleBar(option, painter);
         return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -662,6 +700,14 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
         }
     }
 
+    if (control == CC_TitleBar) {
+        bool handled = false;
+        const QRect rect = controls::titleBarSubControlRect(option, subControl, handled);
+        if (handled) {
+            return rect;
+        }
+    }
+
     return QProxyStyle::subControlRect(control, option, subControl, widget);
 }
 
@@ -689,6 +735,14 @@ QStyle::SubControl DaveyStyle::hitTestComplexControl(ComplexControl control,
     if (control == CC_ComboBox) {
         bool handled = false;
         const SubControl sc = controls::comboBoxHitTestComplexControl(option, pos, handled);
+        if (handled) {
+            return sc;
+        }
+    }
+
+    if (control == CC_TitleBar) {
+        bool handled = false;
+        const SubControl sc = controls::titleBarHitTest(option, pos, handled);
         if (handled) {
             return sc;
         }

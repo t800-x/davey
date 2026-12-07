@@ -28,7 +28,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `steppers.md` | `CC_SpinBox` | done |
 | `segmented-controls.md` | `QTabBar` | done |
 | `menu-bar-and-dock.md` | `CE_MenuBarItem` | done (dock n/a) |
-| `titlebars-and-toolbars.md` | `QToolBar`, title bars | pending |
+| `titlebars-and-toolbars.md` | `QToolBar`, `CC_TitleBar` | done (partial) |
 | `windows.md` | `CC_TitleBar`, window frames | pending |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | pending |
 | `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
@@ -455,3 +455,53 @@ outside QStyle.
 
 Verification: `menuBarItemsAndPainting` test (selected vs idle pixels) and
 off-screen light/dark renders.
+
+### Titlebars and toolbars (`titlebars-and-toolbars.md`)
+
+Toolbar:
+
+- `CE_ToolBar` / `PE_PanelToolBar`: pill container, `rgba(0,0,0,0.02)` light
+  and `rgba(255,255,255,0.06)` dark (the reference's layered dark glass is
+  approximated), with the reference hairline (`#EBEBEB` light / white `18%`
+  dark).
+- `PE_IndicatorToolBarHandle`: 3×3 grid of 2px dots at `28%` overlay.
+- `PE_IndicatorToolBarSeparator`: 1px line at `10%` overlay.
+- `PM_ToolBarFrameWidth=0`, `HandleExtent=8`, `ItemSpacing=0`,
+  `ItemMargin=2`, `SeparatorExtent=11`, `ExtensionExtent=16`,
+  `IconSize=16`.
+- Toolbar buttons, segmented controls, search fields, pop-up/pull-down buttons
+  in a toolbar are covered by their own modules (toolbar buttons already
+  render with the over-glass button variant).
+
+Title bar (`CC_TitleBar`, used by `QMdiSubWindow`):
+
+- Height `24px`, `11px` Medium title, traffic-light controls `10×10` with
+  `7px` gaps and a `7px` left margin (the reference's 44×10 window-control
+  group).
+- Active colors: close `#FA9891` light / `#F06E6A` dark, minimize `#FFDA66`
+  / `#FFCD30`, zoom `#ADE392` / `#58C73B`. Inactive: `rgba(108,118,128,0.05)`
+  light / `#3A3A3A` dark.
+- Title ink: active `#363636` light / white `0.96` dark; inactive `#B2B2B2`
+  light / `#4C4C4C` dark.
+- Panel: rounded top (`radius 10`, square bottom) with the reference
+  `rgba(60,60,67,0.12)` hairline.
+- `PM_TitleBarHeight=24`, `PM_TitleBarButtonSize/IconSize=10`.
+
+Dock widgets:
+
+- `CE_DockWidgetTitle` draws the title centered in 11px Medium using the
+  same active/inactive inks.
+- `PE_FrameDockWidget` draws a 15px-radius hairline frame around floating
+  docks.
+- `PM_DockWidgetTitleMargin=8`, `TitleBarButtonMargin=2`, `FrameWidth=1`,
+  `SeparatorExtent/HandleExtent=6`.
+
+The `14×14` "Standard" traffic lights belong to the operating system's window
+decorations, which Qt does not draw (the window manager owns them) - not
+expressible in QStyle. The document's titlebar button kits (segmented,
+search, pop-up, pull-down, button groups) are implemented through their
+respective control modules; the glass materials and drop shadows remain
+compositor effects.
+
+Verification: `titleBarAndToolBarMetricsAndPainting` test and off-screen
+light/dark renders of a toolbar and an `QMdiSubWindow`.

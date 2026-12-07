@@ -24,7 +24,9 @@
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QStyleOptionTab>
+#include <QStyleOptionTitleBar>
 #include <QTabBar>
+#include <QToolBar>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -667,6 +669,59 @@ private Q_SLOTS:
 
         QVERIFY(idle.toImage() != selected.toImage());
         QCOMPARE(menuBar.sizeHint().height(), 44);
+    }
+
+    void titleBarAndToolBarMetricsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarHeight), 24);
+        QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarButtonSize), 10);
+        QCOMPARE(style.pixelMetric(QStyle::PM_ToolBarFrameWidth), 0);
+        QCOMPARE(style.pixelMetric(QStyle::PM_ToolBarHandleExtent), 8);
+
+        QWidget host;
+        QStyleOptionTitleBar option;
+        option.initFrom(&host);
+        option.rect = QRect(0, 0, 240, 24);
+        option.text = QStringLiteral("Window Title");
+        option.titleBarFlags = Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint
+            | Qt::WindowMaximizeButtonHint;
+        option.titleBarState = Qt::WindowActive;
+        option.state |= QStyle::State_Active;
+
+        const QRect closeRect =
+            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarCloseButton, &host);
+        const QRect minRect =
+            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarMinButton, &host);
+        const QRect maxRect =
+            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarMaxButton, &host);
+        QCOMPARE(closeRect.size(), QSize(10, 10));
+        QVERIFY(minRect.left() > closeRect.right());
+        QVERIFY(maxRect.left() > minRect.right());
+        QCOMPARE(closeRect.left(), 7);
+        QCOMPARE(style.hitTestComplexControl(QStyle::CC_TitleBar, &option, closeRect.center(), &host),
+                 QStyle::SC_TitleBarCloseButton);
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawComplexControl(QStyle::CC_TitleBar, &option, &painter, &host);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+
+        QToolBar toolBar;
+        toolBar.setStyle(&style);
+        toolBar.addAction(QStringLiteral("Open"));
+        toolBar.addSeparator();
+        toolBar.addAction(QStringLiteral("Save"));
+        toolBar.resize(200, 28);
+
+        QPixmap toolCanvas(toolBar.size());
+        toolCanvas.fill(Qt::transparent);
+        QPainter toolPainter(&toolCanvas);
+        toolBar.render(&toolPainter);
+        toolPainter.end();
+        QVERIFY(!toolCanvas.isNull());
     }
 };
 
