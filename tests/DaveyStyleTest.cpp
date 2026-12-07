@@ -14,12 +14,14 @@
 #include <QRadioButton>
 #include <QScrollBar>
 #include <QSlider>
+#include <QSpinBox>
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
 #include <QStyleOptionGroupBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
+#include <QStyleOptionSpinBox>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -533,6 +535,48 @@ private Q_SLOTS:
         QPainter painter(&canvas);
         style.drawComplexControl(QStyle::CC_ComboBox, &option, &painter, &combo);
         style.drawControl(QStyle::CE_ComboBoxLabel, &option, &painter, &combo);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+    }
+
+    void spinBoxMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_SpinBoxFrameWidth), 1);
+        QCOMPARE(style.styleHint(QStyle::SH_SpinBox_ButtonsInsideFrame), 1);
+
+        QSpinBox spin;
+        spin.setStyle(&style);
+        spin.setRange(0, 999);
+        spin.setValue(42);
+        spin.resize(120, 24);
+
+        QStyleOptionSpinBox option;
+        option.initFrom(&spin);
+        option.rect = QRect(0, 0, 120, 24);
+        option.subControls = QStyle::SC_All;
+        option.buttonSymbols = QAbstractSpinBox::UpDownArrows;
+        option.frame = true;
+
+        const QRect editField =
+            style.subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxEditField, &spin);
+        const QRect up =
+            style.subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxUp, &spin);
+        const QRect down =
+            style.subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxDown, &spin);
+
+        QCOMPARE(editField.width(), 120 - 20);
+        QCOMPARE(up.size(), QSize(20, 12));
+        QCOMPARE(down.size(), QSize(20, 12));
+        QCOMPARE(up.right(), option.rect.right());
+        QCOMPARE(down.bottom(), option.rect.bottom());
+
+        QCOMPARE(style.sizeFromContents(QStyle::CT_SpinBox, &option, QSize(60, 16), &spin).height(), 24);
+
+        QPixmap canvas(spin.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawComplexControl(QStyle::CC_SpinBox, &option, &painter, &spin);
         painter.end();
         QVERIFY(!canvas.isNull());
     }

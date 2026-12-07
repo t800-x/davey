@@ -8,6 +8,7 @@
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/SliderStyle.h"
+#include "style/controls/SpinBoxStyle.h"
 #include "style/controls/SwitchStyle.h"
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/TooltipStyle.h"
@@ -214,6 +215,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::spinBoxPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -249,6 +255,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::tooltipStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::spinBoxStyleHint(hint, handled);
     if (handled) {
         return value;
     }
@@ -341,6 +352,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    if (type == CT_SpinBox) {
+        bool handled = false;
+        const QSize result = controls::spinBoxSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -425,6 +444,12 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_IndicatorRadioButton:
         controls::drawRadioButtonIndicator(option, painter, widget);
+        return;
+    case PE_IndicatorSpinUp:
+    case PE_IndicatorSpinDown:
+    case PE_IndicatorSpinPlus:
+    case PE_IndicatorSpinMinus:
+        controls::drawSpinIndicator(element, option, painter, widget);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
@@ -534,6 +559,9 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
     case CC_ComboBox:
         controls::drawComboBox(this, option, painter, widget);
         return;
+    case CC_SpinBox:
+        controls::drawSpinBox(this, option, painter, widget);
+        return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
         return;
@@ -572,6 +600,14 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
     if (control == CC_ComboBox) {
         bool handled = false;
         const QRect rect = controls::comboBoxSubControlRect(option, subControl, widget, handled);
+        if (handled) {
+            return rect;
+        }
+    }
+
+    if (control == CC_SpinBox) {
+        bool handled = false;
+        const QRect rect = controls::spinBoxSubControlRect(option, subControl, widget, handled);
         if (handled) {
             return rect;
         }

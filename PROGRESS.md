@@ -25,7 +25,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `sliders.md` | `CC_Slider` | done |
 | `progress-indicators.md` | `CE_ProgressBar*` | done |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | done |
-| `steppers.md` | `CC_SpinBox` | pending |
+| `steppers.md` | `CC_SpinBox` | done |
 | `segmented-controls.md` | `QTabBar` | pending |
 | `menu-bar-and-dock.md` | `CE_MenuBarItem`, dock widgets | pending |
 | `titlebars-and-toolbars.md` | `QToolBar`, title bars | pending |
@@ -357,3 +357,38 @@ The popup itself is a `QListView` and is not described by `combo-boxes.md`.
 
 Verification: `comboBoxMetricsRectsAndPainting` test and off-screen
 light/dark renders of all tiers plus disabled and editable combos.
+
+### Steppers / spin boxes (`steppers.md`)
+
+Per-tier metrics (total height / radius / stepper width / separator inset):
+
+| tier | height | radius | width | sep inset |
+| --- | --- | --- | --- | --- |
+| 1 Mn | 16 | 4 | 13 | 2 |
+| 2 Sm | 20 | 5 | 17 | 3 |
+| 3 Rg | 24 | 6 | 20 | 3 |
+| 4 Lg | 28 | 7 | 23 | 4 |
+| 5 XL | 36 | 9 | 30 | 5 |
+
+- Field: same material and radius as the text field (Base fill, hairline,
+  half-alpha when disabled).
+- Up/down buttons split the button column (`width × height/2` each) and are
+  clipped to the field's rounded corners.
+- Button fills: idle `8%` black / `7%` white, pressed `16%`, disabled `4%`;
+  over-glass idle `rgba(0,0,0,0.12)+0.07` light / `rgba(255,255,255,0.12)+0.05`
+  dark, pressed `+0.13`, disabled `0.06+0.03`.
+- Separator: 1px line centered between the buttons, width
+  `buttonWidth - 2*inset`, `#D9D9D9` light / `#262626` dark.
+- Glyphs: up/down chevrons (1.2px stroke at Mn, 1.5px otherwise) or
+  plus/minus when `QAbstractSpinBox::PlusMinus` is set; step-limit-disabled
+  arrows drop to `25%` alpha.
+- `SH_SpinBox_ButtonsInsideFrame = 1`, `PM_SpinBoxFrameWidth = 1`,
+  `PM_SpinBoxSliderHeight = height/2`.
+- `SC_SpinBoxEditField` is the remaining field width, `SC_SpinBoxUp/Down`
+  are the two halves of the right-hand (or left-hand in RTL) column.
+
+Works for `QSpinBox`, `QDoubleSpinBox`, `QDateTimeEdit`, `QTimeEdit` and
+`QDateEdit` (all paint through `CC_SpinBox`).
+
+Verification: `spinBoxMetricsRectsAndPainting` test and off-screen light/dark
+renders of all tiers, disabled, plus/minus and double spin boxes.
