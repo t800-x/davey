@@ -13,6 +13,8 @@ add_library(davey_style STATIC
     style/controls/RadioButtonStyle.cpp
     style/controls/ScrollbarStyle.h
     style/controls/ScrollbarStyle.cpp
+    style/controls/SidebarStyle.h
+    style/controls/SidebarStyle.cpp
     style/controls/SliderStyle.h
     style/controls/SliderStyle.cpp
     style/controls/SpinBoxStyle.h

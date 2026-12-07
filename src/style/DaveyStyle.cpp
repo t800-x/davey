@@ -9,6 +9,7 @@
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
 #include "style/controls/ScrollbarStyle.h"
+#include "style/controls/SidebarStyle.h"
 #include "style/controls/SliderStyle.h"
 #include "style/controls/SpinBoxStyle.h"
 #include "style/controls/SwitchStyle.h"
@@ -256,6 +257,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::sidebarPixelMetric(metric, option, widget, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
 
@@ -296,6 +302,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::spinBoxStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::sidebarStyleHint(hint, handled);
     if (handled) {
         return value;
     }
@@ -412,6 +423,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
         }
     }
 
+    {
+        bool handled = false;
+        const QSize result = controls::sidebarSizeFromContents(type, option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
     return QProxyStyle::sizeFromContents(type, option, size, widget);
 }
 
@@ -451,6 +470,11 @@ QRect DaveyStyle::subElementRect(SubElement element,
     }
 
     rect = controls::tabBarSubElementRect(element, option, widget, handled);
+    if (handled) {
+        return rect;
+    }
+
+    rect = controls::sidebarSubElementRect(element, option, widget, handled);
     if (handled) {
         return rect;
     }
@@ -540,6 +564,12 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
             return;
         }
         QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    case PE_PanelItemViewItem:
+        controls::drawSidebarItemPanel(option, painter);
+        return;
+    case PE_IndicatorItemViewItemCheck:
+        controls::drawCheckBoxIndicator(option, painter, widget);
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
@@ -634,6 +664,9 @@ void DaveyStyle::drawControl(ControlElement element,
         return;
     case CE_DockWidgetTitle:
         controls::drawDockWidgetTitle(option, painter);
+        return;
+    case CE_ItemViewItem:
+        controls::drawSidebarItem(this, option, painter, widget);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {

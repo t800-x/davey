@@ -26,6 +26,7 @@
 #include <QStyleOptionSpinBox>
 #include <QStyleOptionTab>
 #include <QStyleOptionTitleBar>
+#include <QStyleOptionViewItem>
 #include <QTabBar>
 #include <QToolBar>
 #include <QtTest>
@@ -773,6 +774,45 @@ private Q_SLOTS:
 
         const QImage arrow = render(QStyle::PE_IndicatorArrowDown, option);
         QVERIFY(!arrow.isNull());
+    }
+
+    void sidebarItemsMetricsRectsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_TreeViewIndentation), 12);
+        QCOMPARE(style.styleHint(QStyle::SH_ItemView_ShowDecorationSelected), 1);
+
+        QWidget host;
+        QStyleOptionViewItem option;
+        option.initFrom(&host);
+        option.rect = QRect(0, 0, 240, 32);
+        option.text = QStringLiteral("Documents");
+        option.displayAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+        option.decorationAlignment = Qt::AlignCenter;
+        option.decorationPosition = QStyleOptionViewItem::Left;
+        option.decorationSize = QSize(16, 16);
+        option.features = QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration;
+        option.textElideMode = Qt::ElideRight;
+        option.state |= QStyle::State_Enabled;
+
+        const QSize size = style.sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(40, 16), &host);
+        QCOMPARE(size.height(), 32);
+
+        const QRect textRect = style.subElementRect(QStyle::SE_ItemViewItemText, &option, &host);
+        QVERIFY(option.rect.contains(textRect));
+        const QRect decorationRect =
+            style.subElementRect(QStyle::SE_ItemViewItemDecoration, &option, &host);
+        QCOMPARE(decorationRect.size(), QSize(20, 20));
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawControl(QStyle::CE_ItemViewItem, &option, &painter, &host);
+        option.state |= QStyle::State_Selected;
+        style.drawControl(QStyle::CE_ItemViewItem, &option, &painter, &host);
+        painter.end();
+        QVERIFY(!canvas.isNull());
+        QVERIFY(canvas.toImage().pixelColor(120, 16).alpha() > 0);
     }
 };
 

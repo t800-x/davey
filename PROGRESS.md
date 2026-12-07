@@ -35,7 +35,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `popovers.md` | tooltip/popup panels | pending |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | pending |
 | `search-fields.md` | `QLineEdit` search variant | pending |
-| `sidebars.md` | `QListView`/`QTreeView` | pending |
+| `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | pending |
 | `forms.md` | composed of the controls above | n/a (composition) |
 | `materials.md` | translucent window materials | partial (KWindowEffects) |
@@ -562,3 +562,43 @@ Standalone arrow `QToolButton`s are rendered by the existing button module
 
 Verification: `disclosureIndicators` test and off-screen tree-view renders in
 light and dark.
+
+### Sidebars (`sidebars.md`) - item views
+
+Per-tier row metrics:
+
+| tier | row | label | leading icon | left pad |
+| --- | --- | --- | --- | --- |
+| Small | 24 | 11px | 16 | 14 |
+| Medium | 32 | 13px | 20 | 14 |
+| Large | 40 | 15px | 24 | 14 |
+
+- Selection: `rgba(255,255,255,0.11)` dark / `rgba(0,0,0,0.11)` light,
+  radius 8, inset 2px horizontally. Hover is the same overlay at `6%`
+  (not specified in the reference). Disabled selection is halved.
+- Label ink: `rgba(255,255,255,0.96)` dark / `#363636` light, `50%` when
+  disabled. Font weight is raised to Medium.
+- Alternating row backgrounds are left to the base style so the sidebar
+  material shows through.
+- `PM_TreeViewIndentation = 12` (the reference indents ~12px per folder
+  level), `SH_ItemView_ShowDecorationSelected = 1`,
+  `SH_ItemView_ChangeHighlightOnFocus = 1`,
+  `SH_ItemView_EllipsisLocation = Qt::ElideRight`.
+- Implemented: `CE_ItemViewItem`, `PE_PanelItemViewItem`,
+  `PE_IndicatorItemViewItemCheck` (delegates to the checkbox indicator),
+  `SE_ItemViewItemText/Decoration/CheckIndicator/FocusRect`,
+  `CT_ItemViewItem`.
+- Disclosure chevrons in rows come from `PE_IndicatorBranch` (previous
+  commit) and the folder icon/indentation from the view.
+- Keyboard focus: 1.5px accent ring at `60%` alpha around the item
+  (accessibility addition).
+
+Not expressible through QStyle: row headers with their trailing submenu /
+details glyphs and the trailing detail text are custom-delegate content
+(`QStyleOptionViewItem` only carries one text/icon). The sidebar glass
+material is a compositor/palette effect. These are documented as delegate
+responsibilities.
+
+Verification: `sidebarItemsMetricsRectsAndPainting` test and off-screen
+light/dark renders of a QTreeView sidebar with icons, selection and a
+disabled item.
