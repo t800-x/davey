@@ -10,10 +10,11 @@ namespace davey::controls {
 
 namespace {
 
-using style::compositeOver;
 using style::isDarkPalette;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 // popovers.md:
@@ -73,11 +74,8 @@ bool drawPopoverPanel(const QStyleOption *option, QPainter *painter, const QWidg
         return true;
     }
 
-    const QColor fill = dark
-        ? compositeOver(QColor(26, 26, 26, qRound(0.5 * 255.0)),
-                        QColor(26, 26, 26, qRound(0.9 * 255.0)))
-        : compositeOver(QColor(255, 255, 255, qRound(0.7 * 255.0)),
-                        QColor(191, 191, 191, qRound(0.1 * 255.0)));
+    const QColor surface = systemColor(option->palette, QPalette::Window);
+    const QColor fill = withAlpha(surface, dark ? 0.9 : 0.7);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -90,7 +88,7 @@ bool drawPopoverPanel(const QStyleOption *option, QPainter *painter, const QWidg
 
     // Inner rim: 1px inset stroke.
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(withAlpha(QColor(102, 102, 102), dark ? 0.4 : 0.15), 1.0));
+    painter->setPen(QPen(withAlpha(overlayColor(option->palette), dark ? 0.4 : 0.15), 1.0));
     painter->drawPath(smoothRoundedRectPath(
         rect.adjusted(0.5, 0.5, -0.5, -0.5), radius - 0.5, kSquircleSmoothing));
 

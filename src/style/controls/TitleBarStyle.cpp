@@ -17,7 +17,9 @@ namespace {
 
 using style::isDarkPalette;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 // titlebars-and-toolbars.md, Titlebar panels:
@@ -36,12 +38,9 @@ constexpr qreal kTitleRadius = 10.0;
 
 QColor titleInk(const QStyleOption *option)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool active = (option->state & QStyle::State_Active) != 0;
-    if (!dark) {
-        return active ? QColor(0x36, 0x36, 0x36) : QColor(0xB2, 0xB2, 0xB2);
-    }
-    return active ? withAlpha(QColor(Qt::white), 0.96) : QColor(0x4C, 0x4C, 0x4C);
+    const QColor ink = systemColor(option->palette, QPalette::WindowText);
+    return active ? ink : withAlpha(ink, 0.35);
 }
 
 QFont titleFont()
@@ -208,17 +207,15 @@ void drawTitleBar(const QStyleOptionComplex *option, QPainter *painter)
     panel.arcTo(QRectF(rect.right() - 2 * radius, rect.top(), 2 * radius, 2 * radius), 90.0, -90.0);
     panel.lineTo(rect.right(), rect.bottom());
 
-    painter->setPen(QPen(dark ? withAlpha(QColor(Qt::white), 0.12)
-                              : QColor(60, 60, 67, qRound(0.12 * 255.0)),
-                         1.0));
+    const QColor overlay = overlayColor(titleBar->palette);
+    painter->setPen(QPen(withAlpha(overlay, 0.12), 1.0));
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(panel);
 
-    // Traffic lights: close, minimize, zoom (macOS order and colors).
-    const QColor inactiveFill = dark ? QColor(0x3A, 0x3A, 0x3A)
-                                     : QColor(108, 118, 128, 13);
-    const QColor inactiveRim = dark ? QColor(0x99, 0x99, 0x99, 90)
-                                    : QColor(0, 0, 0, qRound(0.2 * 255.0));
+    // Traffic lights: close, minimize, zoom (macOS order and colors). Their
+    // hues are semantic window-control artwork, not theme colors.
+    const QColor inactiveFill = withAlpha(overlay, 0.05);
+    const QColor inactiveRim = withAlpha(overlay, 0.2);
 
     const QColor close = active
         ? (dark ? QColor(0xF0, 0x6E, 0x6A) : QColor(0xFA, 0x98, 0x91))
@@ -315,7 +312,6 @@ void drawDockWidgetFrame(const QStyleOption *option, QPainter *painter)
         return;
     }
 
-    const bool dark = isDarkPalette(option->palette);
     const QRectF rect = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
     const qreal radius = qMin<qreal>(15.0, qMin(rect.width(), rect.height()) / 2.0);
     const QPainterPath path = smoothRoundedRectPath(rect, radius, kSquircleSmoothing);
@@ -323,9 +319,7 @@ void drawDockWidgetFrame(const QStyleOption *option, QPainter *painter)
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(dark ? withAlpha(QColor(Qt::white), 0.12)
-                              : QColor(60, 60, 67, qRound(0.12 * 255.0)),
-                         1.0));
+    painter->setPen(QPen(withAlpha(overlayColor(option->palette), 0.12), 1.0));
     painter->drawPath(path);
     painter->restore();
 }

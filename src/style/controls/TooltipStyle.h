@@ -12,8 +12,6 @@ namespace davey::controls {
 bool polishTooltip(QWidget *widget);
 bool unpolishTooltip(QWidget *widget);
 
-void tooltipPolishPalette(QPalette &palette);
-
 int tooltipPixelMetric(QStyle::PixelMetric metric,
                        const QStyleOption *option,
                        const QWidget *widget,

@@ -11,6 +11,7 @@ namespace {
 
 using style::isDarkPalette;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
 using style::withAlpha;
 
@@ -56,7 +57,7 @@ void drawWindowFrame(const QStyleOption *option, QPainter *painter)
 
     if (dark && active) {
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(withAlpha(QColor(Qt::white), 0.2), 1.0));
+        painter->setPen(QPen(withAlpha(overlayColor(option->palette), 0.2), 1.0));
         painter->drawPath(smoothRoundedRectPath(rect, radius, kSquircleSmoothing));
     }
 

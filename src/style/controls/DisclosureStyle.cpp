@@ -11,7 +11,7 @@ namespace davey::controls {
 
 namespace {
 
-using style::isDarkPalette;
+using style::systemColor;
 using style::withAlpha;
 
 // disclosure-controls.md
@@ -26,13 +26,9 @@ using style::withAlpha;
 // The glyph is a chevron; the ink follows the label colors.
 QColor disclosureInk(const QStyleOption *option)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
-    if (!enabled) {
-        return dark ? withAlpha(QColor(Qt::white), 0.25)
-                    : withAlpha(QColor(Qt::black), 0.25);
-    }
-    return dark ? QColor(Qt::white) : withAlpha(QColor(Qt::black), 0.85);
+    const QColor ink = systemColor(option->palette, QPalette::WindowText);
+    return enabled ? ink : withAlpha(ink, 0.25);
 }
 
 void drawChevron(QPainter *painter,

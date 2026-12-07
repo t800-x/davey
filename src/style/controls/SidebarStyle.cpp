@@ -163,10 +163,9 @@ QFont itemFont(const QStyleOption *option, const SidebarMetrics &m)
 
 QColor itemInk(const QStyleOption *option)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
 
-    QColor ink = dark ? withAlpha(QColor(Qt::white), 0.96) : QColor(0x36, 0x36, 0x36);
+    QColor ink = style::systemColor(option->palette, QPalette::WindowText);
     if (!enabled) {
         ink = withAlpha(ink, 0.5);
     }
@@ -324,9 +323,8 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
         return;
     }
 
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = style::overlayColor(option->palette);
 
     // Selected: rgba(255,255,255,0.11) dark / rgba(0,0,0,0.11) light,
     // radius 8. Hover is a lighter version (not specified in the reference).

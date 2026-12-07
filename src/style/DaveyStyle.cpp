@@ -74,7 +74,6 @@ void DaveyStyle::polish(QPalette &palette)
     // Keep the system palette (including its accent color). The design
     // reference colors are a separate color theme, not part of the controls.
     QProxyStyle::polish(palette);
-    controls::tooltipPolishPalette(palette);
 }
 
 void DaveyStyle::polish(QWidget *widget)

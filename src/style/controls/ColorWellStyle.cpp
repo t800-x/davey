@@ -118,7 +118,7 @@ QColor wellFill(const QStyleOption *option, bool selected)
     const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
     const bool pressed = enabled && (option->state & QStyle::State_Sunken) != 0;
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = style::overlayColor(option->palette);
 
     if (!enabled) {
         return withAlpha(overlay, 0.04);
@@ -173,7 +173,7 @@ void paintWell(const QStyleOption *option, QPainter *painter, const QWidget *wid
         painter->fillPath(swatchPath, swatchColor(widget, option->palette));
         painter->setOpacity(1.0);
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(QColor(0, 0, 0, qRound(0.1 * 255.0)), 1.0));
+        painter->setPen(QPen(withAlpha(style::overlayColor(option->palette), 0.1), 1.0));
         painter->drawPath(swatchPath);
     }
 

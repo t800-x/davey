@@ -28,8 +28,7 @@ constexpr int kGroupBoxTitleGap = 4;
 
 QColor panelFillColor(const QPalette &palette)
 {
-    const int alpha = qRound(0.03 * 255.0);
-    return isDarkPalette(palette) ? QColor(255, 255, 255, alpha) : QColor(0, 0, 0, alpha);
+    return style::withAlpha(style::overlayColor(palette), 0.03);
 }
 
 QFont titleFont(const QWidget *widget)

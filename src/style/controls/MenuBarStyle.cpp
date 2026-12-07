@@ -109,13 +109,13 @@ void drawMenuBarItem(const QStyle *style,
     if (selected) {
         const QRectF pillRect(QRectF(menuItem->rect).adjusted(0.0, 0.0, 0.0, 0.0));
         const qreal radius = qMin<qreal>(kSelectionRadius, pillRect.height() / 2.0);
-        const QColor pill = dark ? withAlpha(QColor(Qt::white), 0.20)
-                                 : withAlpha(QColor(Qt::black), 0.08);
+        const QColor pill = withAlpha(style::overlayColor(menuItem->palette),
+                                      dark ? 0.20 : 0.08);
         painter->setPen(Qt::NoPen);
         painter->fillPath(smoothRoundedRectPath(pillRect, radius, kSquircleSmoothing), pill);
     }
 
-    QColor ink = dark ? QColor(Qt::white) : withAlpha(QColor(Qt::black), 0.85);
+    QColor ink = style::systemColor(menuItem->palette, QPalette::WindowText);
     if (!enabled) {
         ink = withAlpha(ink, 0.25);
     }

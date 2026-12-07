@@ -12,6 +12,8 @@ namespace davey::controls {
 namespace {
 
 using style::isDarkPalette;
+using style::overlayColor;
+using style::withAlpha;
 
 // tooltips.md
 // Dark  (98x19, pad T:3 R:6 B:3 L:6): fill:rgba(38,38,38,0.8)  radius:0
@@ -25,15 +27,11 @@ constexpr int kTooltipPadRight = 6;
 constexpr int kTooltipPadBottom = 3;
 constexpr int kTooltipPadLeft = 6;
 
-QColor tooltipFillColor(bool dark)
+QColor tooltipFillColor(const QPalette &palette)
 {
-    return dark ? QColor(38, 38, 38, qRound(0.8 * 255.0))
-                : QColor(231, 231, 231, qRound(0.85 * 255.0));
-}
-
-QColor tooltipInkColor(bool dark)
-{
-    return dark ? QColor(255, 255, 255, qRound(0.96 * 255.0)) : QColor(0x4C, 0x4C, 0x4C);
+    const bool dark = style::isDarkPalette(palette);
+    const QColor surface = style::systemColor(palette, QPalette::ToolTipBase);
+    return style::withAlpha(surface, dark ? 0.8 : 0.85);
 }
 
 bool isTooltipLabel(const QWidget *widget)
@@ -58,16 +56,6 @@ bool polishTooltip(QWidget *widget)
     font.setPixelSize(kTooltipFontPixelSize);
     widget->setFont(font);
 
-    const QColor ink = tooltipInkColor(style::isDarkPalette(widget->palette()));
-    const QColor fill = tooltipFillColor(style::isDarkPalette(widget->palette()));
-    QPalette palette = widget->palette();
-    for (const QPalette::ColorGroup group :
-         {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
-        palette.setColor(group, QPalette::ToolTipText, ink);
-        palette.setColor(group, QPalette::ToolTipBase, fill);
-    }
-    widget->setPalette(palette);
-
     // QTipLabel sets a uniform QLabel margin (1 + PM_ToolTipLabelFrameWidth)
     // and a 1px indent. QStyle cannot express the spec's asymmetric padding,
     // so the horizontal part is completed through contents margins:
@@ -89,19 +77,6 @@ bool unpolishTooltip(QWidget *widget)
 
     widget->setContentsMargins(0, 0, 0, 0);
     return true;
-}
-
-void tooltipPolishPalette(QPalette &palette)
-{
-    const bool dark = isDarkPalette(palette);
-    const QColor ink = tooltipInkColor(dark);
-    const QColor fill = tooltipFillColor(dark);
-
-    for (const QPalette::ColorGroup group :
-         {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
-        palette.setColor(group, QPalette::ToolTipText, ink);
-        palette.setColor(group, QPalette::ToolTipBase, fill);
-    }
 }
 
 int tooltipPixelMetric(QStyle::PixelMetric metric,
@@ -147,13 +122,13 @@ void drawTooltipPanel(const QStyleOption *option, QPainter *painter)
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(tooltipFillColor(dark));
+    painter->setBrush(tooltipFillColor(option->palette));
     painter->drawRect(QRectF(option->rect));
 
     if (dark) {
-        // inner_shadow:(0,0) b=0 sp=0.6 rgba(255,255,255,0.15)
+        // inner_shadow:(0,0) b=0 sp=0.6 hairline
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(QColor(255, 255, 255, qRound(0.15 * 255.0)), 1.0));
+        painter->setPen(QPen(withAlpha(style::overlayColor(option->palette), 0.15), 1.0));
         painter->drawRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5));
     }
 

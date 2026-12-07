@@ -202,16 +202,15 @@ bool drawSearchFieldPanel(const QStyleOption *option,
     const bool dark = isDarkPalette(frame->palette);
     const SearchMetrics &m = metricsFor(option, widget);
 
-    QColor fill = dark ? QColor(0x1E, 0x1E, 0x1E) : QColor(Qt::white);
+    const QColor systemBase = frame->palette.color(QPalette::Active, QPalette::Base);
+    QColor fill = systemBase;
     if (!enabled) {
-        fill = dark ? QColor(30, 30, 30, qRound(0.5 * 255.0))
-                    : QColor(255, 255, 255, qRound(0.5 * 255.0));
-        fill.setAlphaF(fill.alphaF() * 0.5);
+        fill = withAlpha(systemBase, (dark ? 0.25 : 0.5));
     }
 
-    const QColor border = dark
-        ? QColor(255, 255, 255, qRound(0.04 * (enabled ? 1.0 : 0.5) * 255.0))
-        : QColor(0, 0, 0, qRound((enabled ? 0.05 : 0.04) * 255.0));
+    const QColor overlay = style::overlayColor(frame->palette);
+    const QColor border = withAlpha(
+        overlay, dark ? 0.04 * (enabled ? 1.0 : 0.5) : (enabled ? 0.05 : 0.04));
 
     const qreal radius = bounds.height() / 2.0;
     const QRectF fillRect = bounds.adjusted(1.0, 1.0, -1.0, -1.0);
@@ -235,9 +234,8 @@ bool drawSearchFieldPanel(const QStyleOption *option,
                                 bounds.top(),
                                 m.iconExtent,
                                 bounds.height());
-        const QColor ink = !enabled
-            ? withAlpha(dark ? QColor(Qt::white) : QColor(Qt::black), 0.25)
-            : (dark ? withAlpha(QColor(Qt::white), 0.96) : QColor(0x36, 0x36, 0x36));
+        const QColor systemInk = style::systemColor(frame->palette, QPalette::WindowText);
+        const QColor ink = enabled ? systemInk : withAlpha(systemInk, 0.25);
         drawMagnifier(painter, symbolRect, ink);
     }
 

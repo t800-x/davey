@@ -10,6 +10,13 @@ expressible through the Qt `QStyle` API. One control per commit.
   (buttons, menus, scrollbars, text fields) are never modified.
 - Metrics/specs are transcribed from `design-reference/` with the exact values
   kept in comments next to the code.
+- Colors come from the system palette (`WindowText` for ink and neutral
+  overlays, `Base`/`Window` for surfaces, `Highlight`/`Accent` for the accent,
+  `HighlightedText` for marks on the accent, `BrightText` for raised knobs).
+  Only the reference's alpha values are hardcoded; they are applied to those
+  system colors with `style::withAlpha()`.
+- The per-control notes below quote the reference's literal hex values for
+  traceability; the code resolves the equivalent system role instead.
 - Every control is compiled and exercised through a widget render before it is
   committed.
 
@@ -734,11 +741,27 @@ ramp, accent variants, swatches), not control geometry. It is treated as a
 separate theme and is **not applied by the style**: the system palette is
 kept as-is, and every control queries the accent from
 `QPalette::Accent` (Qt 6.6+) with a fallback to `QPalette::Highlight`
-(`style::accentColor`). Only control-specific colors from the other reference
-documents are hardcoded inside their modules.
+(`style::accentColor`).
+
+Controls never hardcode a base color; they take a system role and apply the
+reference's alpha:
+
+| purpose | system role |
+| --- | --- |
+| text, chevrons, neutral overlays, separators | `WindowText` |
+| field / popup / tooltip surfaces | `Base`, `Window`, `ToolTipBase` |
+| accent fills | `Highlight` (or `Accent`) |
+| check marks / dashes on the accent | `HighlightedText` |
+| slider/switch knobs | `BrightText` |
 
 The earlier palette override was removed; `systemPaletteAndAccentPreserved`
 guards that the style does not replace the system window color or accent.
+
+The only hardcoded hues left are semantic artwork with no palette role:
+the macOS-style traffic-light window controls (red/yellow/green) in
+`TitleBarStyle`, and the pre-existing button/text-field/menu/scrollbar modules,
+which were explicitly out of scope and already consume the palette accent and
+text roles.
 
 ### Color wells (`color-wells.md`)
 

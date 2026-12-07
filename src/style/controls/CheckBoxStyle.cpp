@@ -20,7 +20,10 @@ using style::compositeOver;
 using style::isDarkPalette;
 using style::isOverGlassSurface;
 using style::kSquircleSmoothing;
+using style::onAccentColor;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class ToggleTier {
@@ -177,20 +180,13 @@ QFont labelFont(const QWidget *widget, ToggleTier tier)
 
 QColor labelColor(const QStyleOption *option, bool overGlass)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
 
+    const QColor ink = systemColor(option->palette, QPalette::WindowText);
     if (!enabled) {
-        if (!dark) {
-            return QColor(0xB2, 0xB2, 0xB2);
-        }
-        return overGlass ? QColor(0x4C, 0x4C, 0x4C) : withAlpha(QColor(Qt::white), 0.25);
+        return withAlpha(ink, 0.25);
     }
-
-    if (!dark) {
-        return QColor(0x36, 0x36, 0x36);
-    }
-    return overGlass ? withAlpha(QColor(Qt::white), 0.96) : QColor(Qt::white);
+    return overGlass ? withAlpha(ink, 0.96) : ink;
 }
 
 QRectF indicatorRectF(const QStyleOption *option)
@@ -246,7 +242,8 @@ IndicatorInk resolveInk(const QStyleOption *option, bool overGlass)
     const bool on = (option->state & QStyle::State_On) != 0;
     const bool mixed = (option->state & QStyle::State_NoChange) != 0;
     const QColor accent = accentColor(palette);
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = overlayColor(palette);
+    const QColor markOnAccent = onAccentColor(palette);
 
     IndicatorInk ink;
 
@@ -264,19 +261,19 @@ IndicatorInk resolveInk(const QStyleOption *option, bool overGlass)
         } else {
             QColor base = accent;
             if (!dark && overGlass) {
-                base = compositeOver(accent, QColor(0, 0, 0, qRound(0.08 * 255.0)));
+                base = compositeOver(accent, withAlpha(overlay, 0.08));
             }
             if (!enabled) {
                 ink.fill = compositeOver(base, withAlpha(overlay, 0.05));
                 ink.opacity = 0.45;
-                ink.mark = QColor(Qt::white);
+                ink.mark = markOnAccent;
                 ink.markOpacity = 0.5;
             } else if (pressed) {
                 ink.fill = compositeOver(base, withAlpha(overlay, dark ? 0.08 : 0.07));
-                ink.mark = QColor(Qt::white);
+                ink.mark = markOnAccent;
             } else {
                 ink.fill = compositeOver(base, withAlpha(overlay, 0.05));
-                ink.mark = QColor(Qt::white);
+                ink.mark = markOnAccent;
             }
         }
     } else {
@@ -342,7 +339,7 @@ void drawIndicator(const QStyleOption *option, QPainter *painter, const QWidget 
         painter->save();
         painter->setClipPath(path);
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(QColor(0, 0, 0, qRound(0.02 * 255.0)), 1.0));
+        painter->setPen(QPen(withAlpha(style::overlayColor(option->palette), 0.02), 1.0));
         painter->drawPath(path);
         painter->restore();
     }

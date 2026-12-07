@@ -17,7 +17,9 @@ namespace {
 using style::accentColor;
 using style::isDarkPalette;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class ComboTier {
@@ -186,13 +188,9 @@ QRect editFieldRect(const QStyleOptionComboBox *combo, const ComboMetrics &m)
 
 QColor labelInk(const QStyleOptionComboBox *combo)
 {
-    const bool dark = isDarkPalette(combo->palette);
     const bool enabled = (combo->state & QStyle::State_Enabled) != 0;
-    if (!enabled) {
-        return dark ? withAlpha(QColor(Qt::white), 0.25)
-                    : withAlpha(QColor(Qt::black), 0.25);
-    }
-    return dark ? QColor(Qt::white) : withAlpha(QColor(Qt::black), 0.85);
+    const QColor ink = systemColor(combo->palette, QPalette::WindowText);
+    return enabled ? ink : withAlpha(ink, 0.25);
 }
 
 void drawChevron(QPainter *painter, const QRect &rect, const QColor &color)
@@ -343,9 +341,9 @@ void drawComboBox(const QStyle *style,
     const QColor fillColor = enabled
         ? base
         : withAlpha(base, base.alphaF() * (dark ? 0.25 : 0.5));
-    const QColor borderColor = dark
-        ? QColor(255, 255, 255, qRound(0.04 * (enabled ? 1.0 : 0.5) * 255.0))
-        : QColor(0, 0, 0, qRound((enabled ? 0.05 : 0.04) * 255.0));
+    const QColor overlay = overlayColor(combo->palette);
+    const QColor borderColor = withAlpha(
+        overlay, dark ? 0.04 * (enabled ? 1.0 : 0.5) : (enabled ? 0.05 : 0.04));
 
     const QPainterPath outerPath = smoothRoundedRectPath(bounds, m.radius, kSquircleSmoothing);
     const QPainterPath fillPath = smoothRoundedRectPath(fillRect, innerRadius, kSquircleSmoothing);
@@ -361,14 +359,11 @@ void drawComboBox(const QStyle *style,
     const QRect arrowBg = arrowBackgroundRect(combo, m);
     QColor arrowFill;
     if (!enabled) {
-        arrowFill = dark ? withAlpha(QColor(Qt::white), 0.04)
-                         : withAlpha(QColor(Qt::black), 0.04);
+        arrowFill = withAlpha(overlay, 0.04);
     } else if (pressed) {
-        arrowFill = dark ? withAlpha(QColor(Qt::white), 0.16)
-                         : withAlpha(QColor(Qt::black), 0.16);
+        arrowFill = withAlpha(overlay, 0.16);
     } else {
-        arrowFill = dark ? withAlpha(QColor(Qt::white), 0.07)
-                         : withAlpha(QColor(Qt::black), 0.08);
+        arrowFill = withAlpha(overlay, dark ? 0.07 : 0.08);
     }
 
     painter->setPen(Qt::NoPen);
@@ -377,7 +372,7 @@ void drawComboBox(const QStyle *style,
 
     // Chevron glyph (the reference's "untitled" text placeholder).
     const QColor chevronColor = !enabled
-        ? (dark ? withAlpha(QColor(Qt::white), 0.25) : withAlpha(QColor(Qt::black), 0.25))
+        ? withAlpha(systemColor(combo->palette, QPalette::WindowText), 0.25)
         : labelInk(combo);
     drawChevron(painter, arrowBg, chevronColor);
 

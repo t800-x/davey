@@ -19,7 +19,9 @@ namespace {
 using style::isDarkPalette;
 using style::isOverGlassSurface;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class StepperTier {
@@ -190,25 +192,20 @@ QRect downButtonRect(const QStyleOptionSpinBox *spin, const StepperMetrics &m)
 
 QColor glyphInk(const QStyleOption *option)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
-    if (!enabled) {
-        return dark ? withAlpha(QColor(Qt::white), 0.25)
-                    : withAlpha(QColor(Qt::black), 0.25);
-    }
-    return dark ? QColor(Qt::white) : withAlpha(QColor(Qt::black), 0.85);
+    const QColor ink = systemColor(option->palette, QPalette::WindowText);
+    return enabled ? ink : withAlpha(ink, 0.25);
 }
 
 QColor buttonFill(const QStyleOption *option, bool overGlass, bool pressed)
 {
     const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = overlayColor(option->palette);
 
     if (!enabled) {
         if (overGlass) {
-            return dark ? style::compositeOver(withAlpha(overlay, 0.06), withAlpha(overlay, 0.03))
-                        : style::compositeOver(withAlpha(overlay, 0.06), withAlpha(overlay, 0.03));
+            return style::compositeOver(withAlpha(overlay, 0.06), withAlpha(overlay, 0.03));
         }
         return withAlpha(overlay, 0.04);
     }
@@ -380,9 +377,9 @@ void drawSpinBox(const QStyle *style,
     const qreal innerRadius = qMax<qreal>(0.0, m.radius - 1.0);
     const QColor base = spin->palette.color(QPalette::Active, QPalette::Base);
     const QColor fillColor = enabled ? base : withAlpha(base, base.alphaF() * (dark ? 0.25 : 0.5));
-    const QColor borderColor = dark
-        ? QColor(255, 255, 255, qRound(0.04 * (enabled ? 1.0 : 0.5) * 255.0))
-        : QColor(0, 0, 0, qRound((enabled ? 0.05 : 0.04) * 255.0));
+    const QColor overlay = overlayColor(spin->palette);
+    const QColor borderColor = withAlpha(
+        overlay, dark ? 0.04 * (enabled ? 1.0 : 0.5) : (enabled ? 0.05 : 0.04));
 
     const QPainterPath outerPath = smoothRoundedRectPath(bounds, m.radius, kSquircleSmoothing);
     const QPainterPath fillPath = smoothRoundedRectPath(fillRect, innerRadius, kSquircleSmoothing);
@@ -414,8 +411,7 @@ void drawSpinBox(const QStyle *style,
                           area.top() + area.height() / 2,
                           separatorWidth,
                           1);
-    painter->fillRect(separator,
-                      dark ? QColor(0x26, 0x26, 0x26) : QColor(0xD9, 0xD9, 0xD9));
+    painter->fillRect(separator, withAlpha(overlay, 0.12));
     painter->restore();
 
     // Glyphs.

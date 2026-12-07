@@ -19,7 +19,9 @@ using style::compositeOver;
 using style::isDarkPalette;
 using style::isOverGlassSurface;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class SliderTier {
@@ -244,34 +246,34 @@ SliderInk resolveInk(const QStyleOption *option, bool overGlass)
 {
     const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
+    const QColor overlay = overlayColor(option->palette);
 
     QColor accent = accentColor(option->palette);
     if (!dark && overGlass) {
-        accent = compositeOver(accent, QColor(0, 0, 0, qRound(0.08 * 255.0)));
+        accent = compositeOver(accent, withAlpha(overlay, 0.08));
     }
 
     SliderInk ink;
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
-
     if (overGlass) {
         ink.unfilled = dark ? withAlpha(overlay, 0.14) : withAlpha(overlay, 0.15);
     } else {
         ink.unfilled = withAlpha(overlay, 0.10);
     }
     ink.filled = accent;
-    ink.knob = QColor(Qt::white);
-    ink.midpoint = dark ? QColor(0x4C, 0x4C, 0x4C) : QColor(0xB2, 0xB2, 0xB2);
+    ink.knob = systemColor(option->palette, QPalette::BrightText);
+    ink.midpoint = withAlpha(overlay, 0.35);
     ink.tick = withAlpha(overlay, enabled ? 0.25 : 0.10);
     ink.tickCenter = withAlpha(overlay, enabled ? 0.85 : 0.10);
     return ink;
 }
 
-void drawSoftKnobShadow(QPainter *painter, const QRectF &knob, qreal radius)
+void drawSoftKnobShadow(QPainter *painter, const QRectF &knob, qreal radius,
+                        const QColor &shadowColor)
 {
     painter->save();
     painter->setPen(Qt::NoPen);
     for (int i = 2; i >= 0; --i) {
-        painter->setBrush(QColor(0, 0, 0, 10 - i * 3));
+        painter->setBrush(withAlpha(shadowColor, (10 - i * 3) / 255.0));
         painter->drawPath(smoothRoundedRectPath(
             knob.translated(0.0, 0.5 + i), radius, kSquircleSmoothing));
     }
@@ -517,15 +519,16 @@ void drawSlider(const QStyle *style,
     }
     const qreal knobRadius = qMin(knobRect.width(), knobRect.height()) / 2.0;
 
-    drawSoftKnobShadow(painter, knobRect, knobRadius);
+    const QColor overlay = overlayColor(slider->palette);
+    drawSoftKnobShadow(painter, knobRect, knobRadius, overlay);
     painter->setBrush(ink.knob);
     painter->setPen(Qt::NoPen);
     painter->drawPath(smoothRoundedRectPath(knobRect, knobRadius, kSquircleSmoothing));
 
-    // Knob rim: the reference uses a 2px #D9D9D9 rim on the pressed knob.
+    // Knob rim: the reference uses a 2px rim on the pressed knob.
     if (handlePressed) {
         painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(QColor(0xD9, 0xD9, 0xD9, 220), 2.0));
+        painter->setPen(QPen(withAlpha(overlay, 0.2), 2.0));
         painter->drawPath(smoothRoundedRectPath(knobRect, knobRadius, kSquircleSmoothing));
     }
 

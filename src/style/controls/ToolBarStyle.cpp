@@ -11,6 +11,7 @@ namespace davey::controls {
 namespace {
 
 using style::isDarkPalette;
+using style::overlayColor;
 using style::withAlpha;
 
 // titlebars-and-toolbars.md, toolbar containers:
@@ -20,14 +21,13 @@ using style::withAlpha;
 QColor panelFill(const QStyleOption *option)
 {
     const bool dark = isDarkPalette(option->palette);
-    return dark ? withAlpha(QColor(Qt::white), 0.06)
-                : withAlpha(QColor(Qt::black), 0.02);
+    return withAlpha(overlayColor(option->palette), dark ? 0.06 : 0.02);
 }
 
 QColor panelHairline(const QStyleOption *option)
 {
     const bool dark = isDarkPalette(option->palette);
-    return dark ? withAlpha(QColor(Qt::white), 0.18) : QColor(0xEB, 0xEB, 0xEB);
+    return withAlpha(overlayColor(option->palette), dark ? 0.18 : 0.08);
 }
 
 } // namespace
@@ -63,9 +63,8 @@ void drawToolBarHandle(const QStyleOption *option, QPainter *painter)
         return;
     }
 
-    const bool dark = isDarkPalette(option->palette);
     const bool horizontal = option->rect.width() <= option->rect.height();
-    const QColor dot = withAlpha(dark ? QColor(Qt::white) : QColor(Qt::black), 0.28);
+    const QColor dot = withAlpha(overlayColor(option->palette), 0.28);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -92,8 +91,7 @@ void drawToolBarSeparator(const QStyleOption *option, QPainter *painter)
         return;
     }
 
-    const bool dark = isDarkPalette(option->palette);
-    const QColor line = withAlpha(dark ? QColor(Qt::white) : QColor(Qt::black), 0.10);
+    const QColor line = withAlpha(overlayColor(option->palette), 0.10);
     const bool horizontal = option->rect.width() >= option->rect.height();
     const QRectF rect(option->rect);
 

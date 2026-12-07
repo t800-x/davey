@@ -22,7 +22,9 @@ using style::compositeOver;
 using style::isDarkPalette;
 using style::isOverGlassSurface;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class SwitchTier {
@@ -172,18 +174,12 @@ QFont labelFont(const QWidget *widget, SwitchTier tier)
 
 QColor labelColor(const QStyleOption *option, bool overGlass)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
+    const QColor ink = systemColor(option->palette, QPalette::WindowText);
     if (!enabled) {
-        if (!dark) {
-            return QColor(0xB2, 0xB2, 0xB2);
-        }
-        return overGlass ? QColor(0x4C, 0x4C, 0x4C) : withAlpha(QColor(Qt::white), 0.25);
+        return withAlpha(ink, 0.25);
     }
-    if (!dark) {
-        return QColor(0x36, 0x36, 0x36);
-    }
-    return overGlass ? withAlpha(QColor(Qt::white), 0.96) : QColor(Qt::white);
+    return overGlass ? withAlpha(ink, 0.96) : ink;
 }
 
 QRect trackRect(const QStyleOption *option, const QWidget *widget)
@@ -220,15 +216,15 @@ SwitchInk resolveInk(const QStyleOption *option, bool overGlass)
     const bool pressed = enabled && (option->state & QStyle::State_Sunken) != 0;
     const bool on = (option->state & QStyle::State_On) != 0;
 
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = overlayColor(option->palette);
     QColor accent = accentColor(option->palette);
     if (overGlass) {
-        accent = dark ? compositeOver(accent, withAlpha(QColor(Qt::white), 0.06))
-                      : compositeOver(accent, withAlpha(QColor(Qt::black), 0.08));
+        accent = compositeOver(accent, withAlpha(overlay, dark ? 0.06 : 0.08));
     }
 
     SwitchInk ink;
-    ink.knob = overGlass ? QColor(Qt::white) : withAlpha(QColor(Qt::white), 0.85);
+    const QColor knob = systemColor(option->palette, QPalette::BrightText);
+    ink.knob = overGlass ? knob : withAlpha(knob, 0.85);
 
     if (!active) {
         // Inactive window: track falls back to a neutral overlay.
@@ -258,7 +254,8 @@ SwitchInk resolveInk(const QStyleOption *option, bool overGlass)
     return ink;
 }
 
-void drawKnobShadow(QPainter *painter, const QRectF &knobRect, qreal radius)
+void drawKnobShadow(QPainter *painter, const QRectF &knobRect, qreal radius,
+                    const QColor &shadowColor)
 {
     // Spec shadow: (0,3) b=36 sp=0 rgba(0,0,0,0.05). QStyle cannot blur
     // outside the widget, so it is approximated with layered capsules.
@@ -266,7 +263,7 @@ void drawKnobShadow(QPainter *painter, const QRectF &knobRect, qreal radius)
     painter->setPen(Qt::NoPen);
     for (int i = 3; i >= 1; --i) {
         const QRectF shadow = knobRect.translated(0.0, static_cast<qreal>(i));
-        painter->setBrush(QColor(0, 0, 0, qMax(3, 14 - i * 3)));
+        painter->setBrush(withAlpha(shadowColor, qMax(3, 14 - i * 3) / 255.0));
         painter->drawPath(smoothRoundedRectPath(shadow, radius, kSquircleSmoothing));
     }
     painter->restore();
@@ -401,7 +398,8 @@ bool drawSwitchIndicator(const QStyleOption *option, QPainter *painter, const QW
 
     const qreal knobRadius = qMin(knob.width(), knob.height()) / 2.0;
     if (!pressed) {
-        drawKnobShadow(painter, knob, knobRadius);
+        drawKnobShadow(painter, knob, knobRadius,
+                       withAlpha(overlayColor(option->palette), 1.0));
     }
 
     const QPainterPath knobPath = smoothRoundedRectPath(knob, knobRadius, kSquircleSmoothing);
@@ -410,9 +408,10 @@ bool drawSwitchIndicator(const QStyleOption *option, QPainter *painter, const QW
 
     // Knob glow/border approximation: 1px dark rim, 1px top highlight.
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(QColor(0, 0, 0, qRound(0.20 * 255.0)), 1.0));
+    const QColor overlay = overlayColor(option->palette);
+    painter->setPen(QPen(withAlpha(overlay, 0.20), 1.0));
     painter->drawPath(knobPath);
-    painter->setPen(QPen(QColor(255, 255, 255, 120), 1.0));
+    painter->setPen(QPen(withAlpha(overlay, 0.47), 1.0));
     painter->drawPath(smoothRoundedRectPath(
         knob.adjusted(1.0, 1.0, -1.0, -1.0), qMax<qreal>(0.0, knobRadius - 1.0), kSquircleSmoothing));
 

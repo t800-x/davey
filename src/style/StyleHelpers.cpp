@@ -38,6 +38,23 @@ QColor compositeOver(const QColor &dst, const QColor &src)
     return out;
 }
 
+QColor systemColor(const QPalette &palette, QPalette::ColorRole role)
+{
+    QColor color = palette.color(QPalette::Active, role);
+    if (!color.isValid()) {
+        color = palette.color(role);
+    }
+    if (!color.isValid()) {
+        color = QColor(Qt::black);
+    }
+    return color;
+}
+
+QColor overlayColor(const QPalette &palette)
+{
+    return systemColor(palette, QPalette::WindowText);
+}
+
 QColor accentColor(const QPalette &palette)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)

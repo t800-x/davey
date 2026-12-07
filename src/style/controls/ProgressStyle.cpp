@@ -27,7 +27,9 @@ using style::compositeOver;
 using style::isDarkPalette;
 using style::isOverGlassSurface;
 using style::kSquircleSmoothing;
+using style::overlayColor;
 using style::smoothRoundedRectPath;
+using style::systemColor;
 using style::withAlpha;
 
 enum class ProgressTier {
@@ -198,15 +200,14 @@ QColor progressFillColor(const QStyleOption *option, bool overGlass, bool circul
     const bool active = (option->state & QStyle::State_Active) != 0;
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
 
+    const QColor overlay = overlayColor(option->palette);
     if (!active || !enabled) {
-        return dark ? withAlpha(QColor(Qt::white), 0.25)
-                    : withAlpha(QColor(Qt::black), 0.10);
+        return withAlpha(overlay, dark ? 0.25 : 0.10);
     }
 
     QColor accent = accentColor(option->palette);
     if (overGlass) {
-        accent = dark ? compositeOver(accent, withAlpha(QColor(Qt::white), 0.06))
-                      : compositeOver(accent, withAlpha(QColor(Qt::black), 0.08));
+        accent = compositeOver(accent, withAlpha(overlay, dark ? 0.06 : 0.08));
     }
     Q_UNUSED(circular);
     return accent;
@@ -215,21 +216,22 @@ QColor progressFillColor(const QStyleOption *option, bool overGlass, bool circul
 QColor progressTrackColor(const QStyleOption *option)
 {
     const bool dark = isDarkPalette(option->palette);
-    return dark ? withAlpha(QColor(Qt::white), 0.08)
-                : withAlpha(QColor(Qt::black), 0.06);
+    const QColor overlay = overlayColor(option->palette);
+    return withAlpha(overlay, dark ? 0.08 : 0.06);
 }
 
 void drawTrackOutline(const QStyleOption *option, QPainter *painter, const QPainterPath &path)
 {
     const bool dark = isDarkPalette(option->palette);
+    const QColor overlay = overlayColor(option->palette);
     painter->save();
     painter->setBrush(Qt::NoBrush);
     if (dark) {
-        // border:0.5px@1 rgba(255,255,255,0.04)
-        painter->setPen(QPen(withAlpha(QColor(Qt::white), 0.04), 0.5));
+        // border:0.5px@1 hairline
+        painter->setPen(QPen(withAlpha(overlay, 0.04), 0.5));
     } else {
-        // inner_shadow:(0,0) b=0.75 sp=0.25 rgba(0,0,0,0.07)
-        painter->setPen(QPen(withAlpha(QColor(Qt::black), 0.07), 0.75));
+        // inner_shadow:(0,0) b=0.75 sp=0.25
+        painter->setPen(QPen(withAlpha(overlay, 0.07), 0.75));
     }
     painter->drawPath(path);
     painter->restore();
@@ -274,8 +276,7 @@ void drawCircularProgress(const QStyleOption *option,
         painter->setOpacity(0.5);
     }
 
-    const QColor track = dark ? withAlpha(QColor(Qt::white), 0.08)
-                              : withAlpha(QColor(Qt::black), 0.06);
+    const QColor track = withAlpha(overlayColor(option->palette), dark ? 0.08 : 0.06);
     painter->setBrush(Qt::NoBrush);
     painter->setPen(QPen(track, thickness, Qt::SolidLine, Qt::FlatCap));
     painter->drawEllipse(ringRect);
@@ -286,7 +287,7 @@ void drawCircularProgress(const QStyleOption *option,
         static constexpr qreal kSpokeAlpha[8] = {0.55, 0.48, 0.41, 0.34, 0.27, 0.20, 0.13, 0.06};
         const QColor ink = (active && enabled)
             ? progressFillColor(option, overGlass, true)
-            : (dark ? withAlpha(QColor(Qt::white), 0.25) : withAlpha(QColor(Qt::black), 0.1));
+            : withAlpha(overlayColor(option->palette), dark ? 0.25 : 0.1);
 
         const qreal scale = side / 32.0;
         const qreal spokeW = qMax<qreal>(1.0, 4.0 * scale);
@@ -559,7 +560,6 @@ void drawProgressBarLabel(const QStyleOption *option, QPainter *painter)
         return;
     }
 
-    const bool dark = isDarkPalette(bar->palette);
     const bool enabled = (bar->state & QStyle::State_Enabled) != 0;
     const ProgressTier tier = resolveTier(bar, nullptr);
 
@@ -569,7 +569,7 @@ void drawProgressBarLabel(const QStyleOption *option, QPainter *painter)
         font.setWeight(QFont::Medium);
     }
 
-    QColor ink = dark ? QColor(Qt::white) : QColor(0x36, 0x36, 0x36);
+    QColor ink = systemColor(bar->palette, QPalette::WindowText);
     if (!enabled) {
         ink = withAlpha(ink, 0.25);
     }

@@ -213,9 +213,9 @@ private Q_SLOTS:
         QCOMPARE(style.styleHint(QStyle::SH_ToolTipLabel_Opacity), 255);
 
         QPalette palette;
+        const QColor systemTipText = palette.color(QPalette::Active, QPalette::ToolTipText);
         style.polish(palette);
-        QCOMPARE(palette.color(QPalette::Inactive, QPalette::ToolTipText),
-                 QColor(0x4C, 0x4C, 0x4C));
+        QCOMPARE(palette.color(QPalette::Active, QPalette::ToolTipText), systemTipText);
 
         QLabel label(QStringLiteral("This is a tooltip."));
         label.setWindowFlags(Qt::ToolTip);

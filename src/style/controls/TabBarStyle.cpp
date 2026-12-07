@@ -179,26 +179,22 @@ QFont tabFont(const QWidget *widget, const TabMetrics &m)
 
 QColor labelInk(const QStyleOption *option, bool onAccent, bool overGlass)
 {
-    const bool dark = isDarkPalette(option->palette);
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
+    const QColor ink = style::systemColor(option->palette, QPalette::WindowText);
 
     if (!enabled) {
-        return dark ? withAlpha(QColor(Qt::white), 0.25)
-                    : withAlpha(QColor(Qt::black), 0.25);
+        return withAlpha(ink, 0.25);
     }
     if (onAccent) {
-        return QColor(Qt::white);
+        return style::onAccentColor(option->palette);
     }
-    if (!dark) {
-        return withAlpha(QColor(Qt::black), 0.85);
-    }
-    return overGlass ? withAlpha(QColor(Qt::white), 0.96) : QColor(Qt::white);
+    return overGlass ? withAlpha(ink, 0.96) : ink;
 }
 
 QColor containerFill(const QStyleOption *option, bool overGlass)
 {
     const bool dark = isDarkPalette(option->palette);
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = style::overlayColor(option->palette);
     if (overGlass) {
         return dark ? compositeOver(withAlpha(overlay, 0.12), withAlpha(overlay, 0.05))
                     : compositeOver(withAlpha(overlay, 0.12), withAlpha(overlay, 0.07));
@@ -213,12 +209,11 @@ QColor segmentFill(const QStyleOption *option, bool overGlass)
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
     const bool selected = (option->state & QStyle::State_Selected) != 0;
     const bool pressed = (option->state & QStyle::State_Sunken) != 0;
-    const QColor overlay = dark ? QColor(Qt::white) : QColor(Qt::black);
+    const QColor overlay = style::overlayColor(option->palette);
 
     QColor accent = accentColor(option->palette);
     if (overGlass) {
-        accent = dark ? compositeOver(accent, withAlpha(QColor(Qt::white), 0.06))
-                      : compositeOver(accent, withAlpha(QColor(Qt::black), 0.08));
+        accent = compositeOver(accent, withAlpha(overlay, dark ? 0.06 : 0.08));
     }
 
     if (selected) {
@@ -415,8 +410,7 @@ void drawTabBarTabShape(const QStyle *style,
     const bool previousSelected = tab->selectedPosition == QStyleOptionTab::PreviousIsSelected;
     if (!selected && !previousSelected && tab->position != QStyleOptionTab::Beginning
         && tab->position != QStyleOptionTab::OnlyOneTab) {
-        const QColor separator = withAlpha(
-            isDarkPalette(tab->palette) ? QColor(Qt::white) : QColor(Qt::black), 0.10);
+        const QColor separator = withAlpha(style::overlayColor(tab->palette), 0.10);
         painter->setBrush(separator);
         if (horizontal) {
             const qreal x = (tab->direction == Qt::LeftToRight)
