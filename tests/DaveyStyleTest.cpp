@@ -882,6 +882,7 @@ private Q_SLOTS:
         QCOMPARE(style.styleHint(QStyle::SH_DialogButtonLayout),
                  int(QDialogButtonBox::MacLayout));
         QCOMPARE(style.styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons), 0);
+        QCOMPARE(style.styleHint(QStyle::SH_MessageBox_CenterButtons), 1);
     }
 };
 

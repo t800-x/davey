@@ -329,6 +329,11 @@ int DaveyStyle::styleHint(StyleHint hint,
         return value;
     }
 
+    value = controls::alertStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
     return QProxyStyle::styleHint(hint, option, widget, returnData);
 }
 

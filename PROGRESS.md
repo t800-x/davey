@@ -32,7 +32,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
 | `dialogs.md` | button-box layout | done (partial) |
-| `alerts.md` | `QMessageBox` hints | pending |
+| `alerts.md` | `QMessageBox` hints | done (partial) |
 | `popovers.md` | QMenu popover variant | done (partial) |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
@@ -692,3 +692,21 @@ drop shadow, the glass material and the dialog's centered title/description
 typography (owned by the window manager or the application's layout).
 
 Verification: `dialogButtonLayoutHint` test.
+
+### Alerts (`alerts.md`)
+
+- `SH_MessageBox_CenterButtons = 1` (the reference stacks/side-by-sides the
+  buttons centered under the title and description).
+- `SH_MessageBox_TextInteractionFlags = Qt::TextSelectableByMouse`.
+- Title/description are `QLabel`s (13px Bold title, 13px Regular description)
+  and the buttons are `QPushButton`s, all rendered by their own modules; the
+  preferred button is the default (accent) button, the destructive button can
+  be tagged with the `destructive` property already supported by the button
+  module.
+
+Not expressible in QStyle: the 26px alert squircle, its glass material and
+large shadow, the modal dimming overlay, and the button row's 28px pill shape
+(the button module uses its generic rounded rect). These are window/layout
+concerns documented for the application.
+
+Verification: `dialogButtonLayoutHint` test (shared with dialogs).

@@ -23,4 +23,21 @@ int dialogStyleHint(QStyle::StyleHint hint, bool &handled)
     }
 }
 
+// alerts.md: a centered title/description plus a centered row of pill
+// buttons (Cancel / destructive / preferred).
+int alertStyleHint(QStyle::StyleHint hint, bool &handled)
+{
+    switch (hint) {
+    case QStyle::SH_MessageBox_CenterButtons:
+        handled = true;
+        return 1;
+    case QStyle::SH_MessageBox_TextInteractionFlags:
+        handled = true;
+        return Qt::TextSelectableByMouse;
+    default:
+        handled = false;
+        return 0;
+    }
+}
+
 } // namespace davey::controls
