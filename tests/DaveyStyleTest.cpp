@@ -4,6 +4,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDialogButtonBox>
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -873,6 +874,14 @@ private Q_SLOTS:
         painter.end();
         QVERIFY(!canvas.isNull());
         QVERIFY(canvas.toImage().pixelColor(120, 16).alpha() > 0);
+    }
+
+    void dialogButtonLayoutHint()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.styleHint(QStyle::SH_DialogButtonLayout),
+                 int(QDialogButtonBox::MacLayout));
+        QCOMPARE(style.styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons), 0);
     }
 };
 

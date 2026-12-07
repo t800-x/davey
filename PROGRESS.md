@@ -31,7 +31,8 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `titlebars-and-toolbars.md` | `QToolBar`, `CC_TitleBar` | done (partial) |
 | `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
-| `dialogs.md` / `alerts.md` | dialog panels, `QMessageBox` | pending |
+| `dialogs.md` | button-box layout | done (partial) |
+| `alerts.md` | `QMessageBox` hints | pending |
 | `popovers.md` | QMenu popover variant | done (partial) |
 | `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
 | `search-fields.md` | `QLineEdit` search variant | done |
@@ -674,3 +675,20 @@ through `PE_PanelMenu`, so a popover is a `QMenu` tagged with `popover` /
   menu module is not modified.
 
 Verification: `popoverPanelVariant` test (margins + rounded panel pixels).
+
+### Dialogs (`dialogs.md`)
+
+The dialog is a 26px squircle window containing fields, labels and push
+buttons that are all styled by their own modules. The QStyle-expressible part
+is the button box layout:
+
+- `SH_DialogButtonLayout = QDialogButtonBox::MacLayout` (trailing-edge
+  buttons, default button last, matching the reference's right-aligned
+  Cancel/Save rows).
+- `SH_DialogButtonBox_ButtonsHaveIcons = 0`.
+
+Documented as not expressible in QStyle: the 26px window rounding, the large
+drop shadow, the glass material and the dialog's centered title/description
+typography (owned by the window manager or the application's layout).
+
+Verification: `dialogButtonLayoutHint` test.

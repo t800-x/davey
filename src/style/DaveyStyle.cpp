@@ -2,6 +2,7 @@
 #include "style/controls/ButtonStyle.h"
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/ComboBoxStyle.h"
+#include "style/controls/DialogStyle.h"
 #include "style/controls/DisclosureStyle.h"
 #include "style/controls/GroupBoxStyle.h"
 #include "style/controls/MenuBarStyle.h"
@@ -319,6 +320,11 @@ int DaveyStyle::styleHint(StyleHint hint,
     }
 
     value = controls::sidebarStyleHint(hint, handled);
+    if (handled) {
+        return value;
+    }
+
+    value = controls::dialogStyleHint(hint, handled);
     if (handled) {
         return value;
     }
