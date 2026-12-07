@@ -3,6 +3,7 @@
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/ComboBoxStyle.h"
 #include "style/controls/GroupBoxStyle.h"
+#include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
@@ -166,6 +167,11 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
+    value = controls::menuBarPixelMetric(metric, handled);
+    if (handled) {
+        return value;
+    }
+
     value = controls::scrollBarPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
@@ -285,6 +291,14 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
     if (type == CT_MenuItem) {
         bool handled = false;
         const QSize result = controls::menuItemSizeFromContents(option, size, widget, handled);
+        if (handled) {
+            return result;
+        }
+    }
+
+    if (type == CT_MenuBarItem) {
+        bool handled = false;
+        const QSize result = controls::menuBarSizeFromContents(type, option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -492,6 +506,10 @@ void DaveyStyle::drawControl(ControlElement element,
 {
     switch (element) {
     case CE_MenuEmptyArea:
+    case CE_MenuBarEmptyArea:
+        return;
+    case CE_MenuBarItem:
+        controls::drawMenuBarItem(this, option, painter, widget);
         return;
     case CE_MenuItem:
         controls::drawMenuItem(this, option, painter, widget);

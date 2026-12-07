@@ -3,6 +3,8 @@ add_library(davey_style STATIC
     style/DaveyStyle.cpp
     style/StyleHelpers.h
     style/StyleHelpers.cpp
+    style/controls/MenuBarStyle.h
+    style/controls/MenuBarStyle.cpp
     style/controls/MenuStyle.h
     style/controls/MenuStyle.cpp
     style/controls/ProgressStyle.h

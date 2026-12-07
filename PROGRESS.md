@@ -27,7 +27,7 @@ expressible through the Qt `QStyle` API. One control per commit.
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | done |
 | `steppers.md` | `CC_SpinBox` | done |
 | `segmented-controls.md` | `QTabBar` | done |
-| `menu-bar-and-dock.md` | `CE_MenuBarItem`, dock widgets | pending |
+| `menu-bar-and-dock.md` | `CE_MenuBarItem` | done (dock n/a) |
 | `titlebars-and-toolbars.md` | `QToolBar`, title bars | pending |
 | `windows.md` | `CC_TitleBar`, window frames | pending |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | pending |
@@ -433,3 +433,25 @@ shadows. Documented.
 
 Verification: `segmentedControlSizingAndPainting` test and off-screen
 light/dark renders of duo/trio/quintuple groups across all tiers.
+
+### Menu bar (`menu-bar-and-dock.md`)
+
+- Menu items: `24px` high, `9px` horizontal text padding (the reference's
+  `pad T:4 R:9 B:5 L:9`), `13px` DemiBold label.
+- Selected item: pill (`radius:13`, clamped to half height) with
+  `rgba(0,0,0,0.08)` light / `rgba(255,255,255,0.2)` dark. Idle items are
+  transparent.
+- Ink: `rgba(0,0,0,0.85)` light, `#FFFFFF` dark, `25%` when disabled.
+- `PM_MenuBarPanelWidth = 0`, `PM_MenuBarHMargin = 10`,
+  `PM_MenuBarVMargin = 10`, `PM_MenuBarItemSpacing = 0`.
+- The reference system menu bar is `45px` tall (`10 + 24 + 11`); `QMenuBar`
+  accepts a single vertical margin, giving `44px` with symmetric 10px.
+- `CE_MenuBarEmptyArea` draws nothing.
+
+The macOS **Dock** (app launcher with icons and running dots) has no
+QtWidgets counterpart and is not a QStyle control; it is documented as n/a.
+The menu bar's translucent wallpaper material is also a compositor effect
+outside QStyle.
+
+Verification: `menuBarItemsAndPainting` test (selected vs idle pixels) and
+off-screen light/dark renders.

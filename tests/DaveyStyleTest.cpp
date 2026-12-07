@@ -7,6 +7,7 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPainter>
 #include <QPixmap>
 #include <QProgressBar>
@@ -625,6 +626,47 @@ private Q_SLOTS:
         style.drawControl(QStyle::CE_TabBarTab, &option, &painter, &bar);
         painter.end();
         QVERIFY(!canvas.isNull());
+    }
+
+    void menuBarItemsAndPainting()
+    {
+        davey::DaveyStyle style;
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarHMargin), 10);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarVMargin), 10);
+        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarPanelWidth), 0);
+
+        QMenuBar menuBar;
+        menuBar.setStyle(&style);
+        menuBar.addMenu(QStringLiteral("File"));
+        menuBar.addMenu(QStringLiteral("Edit"));
+
+        QStyleOptionMenuItem option;
+        option.initFrom(&menuBar);
+        option.rect = QRect(0, 0, 60, 24);
+        option.text = QStringLiteral("File");
+        option.menuItemType = QStyleOptionMenuItem::Normal;
+        option.state |= QStyle::State_Enabled;
+
+        QCOMPARE(style.sizeFromContents(QStyle::CT_MenuBarItem, &option, QSize(35, 15), &menuBar),
+                 QSize(35 + 18, 24));
+
+        QPixmap idle(option.rect.size());
+        idle.fill(Qt::transparent);
+        {
+            QPainter painter(&idle);
+            style.drawControl(QStyle::CE_MenuBarItem, &option, &painter, &menuBar);
+        }
+
+        QPixmap selected(option.rect.size());
+        selected.fill(Qt::transparent);
+        {
+            option.state |= QStyle::State_Selected;
+            QPainter painter(&selected);
+            style.drawControl(QStyle::CE_MenuBarItem, &option, &painter, &menuBar);
+        }
+
+        QVERIFY(idle.toImage() != selected.toImage());
+        QCOMPARE(menuBar.sizeHint().height(), 44);
     }
 };
 
