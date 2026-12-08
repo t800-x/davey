@@ -32,7 +32,7 @@ enum class SidebarTier {
 //   Small: row 24, label 11px, leading icon 14x24
 //   Medium: row 32, label 13px, leading icon 16x32
 //   Large: row 40, label 15px, leading icon 20x40
-//   Item left padding 16; selection pill radius 6 at 11% overlay, inset 4x2.
+//   Item left padding 16; selection pill radius 6 at 11% overlay, inset 8x2.
 // The row height is the base style's default; the trailing content padding
 // matches the label's vertical gap plus the pill inset difference.
 struct SidebarMetrics {
@@ -179,7 +179,7 @@ QRect itemContentRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
     const QFontMetrics fm(itemFont(item, m));
     const int verticalPad = qMax(0, (rect.height() - fm.height()) / 2);
     rect.setLeft(rect.left() + m.horizontalPadding);
-    rect.setRight(rect.right() - qMax(m.rightPadding, verticalPad + 2));
+    rect.setRight(rect.right() - qMax(m.rightPadding, verticalPad + 6));
     return rect;
 }
 
@@ -276,10 +276,10 @@ QSize sidebarSizeFromContents(const QStyle *baseStyle,
     }
     rowHeight = qMax(rowHeight, m.iconExtent + 4);
 
-    // 2px extra keeps the visual gap equal on the right: the pill is inset
-    // 4px horizontally but only 2px vertically.
+    // 6px extra keeps the visual gap equal on the right: the pill is inset
+    // 8px horizontally but only 2px vertically.
     const int verticalPad = qMax(0, (rowHeight - fm.height()) / 2);
-    const int rightPad = qMax(m.rightPadding, verticalPad + 2);
+    const int rightPad = qMax(m.rightPadding, verticalPad + 6);
 
     int width = m.horizontalPadding + rightPad;
     if (item->features & QStyleOptionViewItem::HasDecoration) {
@@ -354,7 +354,7 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
         alpha *= 0.5;
     }
 
-    const QRectF pillRect = QRectF(option->rect).adjusted(4.0, 2.0, -4.0, -2.0);
+    const QRectF pillRect = QRectF(option->rect).adjusted(8.0, 2.0, -8.0, -2.0);
     if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
         return;
     }

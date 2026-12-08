@@ -444,9 +444,9 @@ Per-tier row metrics:
 
 - Row height: the base style's default `CT_ItemViewItem` height (Breeze:
   25px), with a floor of `iconExtent + 4`. No inflation.
-- Selection pill: inset 4px horizontally / 2px vertically, radius 6.
-- Trailing padding: the label's vertical gap plus 2px (the pill's horizontal
-  inset is 2px larger than its vertical one), minimum 2px.
+- Selection pill: inset 8px horizontally / 2px vertically, radius 6.
+- Trailing padding: the label's vertical gap plus 6px (the pill's horizontal
+  inset is 6px larger than its vertical one), minimum 2px.
 - Label font keeps the widget's weight (the reference is regular); only the
   pixel size is set per tier.
 - Selection: `rgba(255,255,255,0.11)` dark / `rgba(0,0,0,0.11)` light,
