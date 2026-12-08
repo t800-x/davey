@@ -380,7 +380,7 @@ QRect tabBarSubElementRect(QStyle::SubElement element,
             return {};
         }
         const bool ltr = tab->direction == Qt::LeftToRight;
-        const bool onLeft = left != ltr;
+        const bool onLeft = left == ltr;
         const int x = onLeft ? (tab->rect.left() + 4)
                              : (tab->rect.right() - buttonSize.width() - 4);
         return QRect(x,

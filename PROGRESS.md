@@ -374,9 +374,10 @@ Per-tier metrics (height / radius / minimum segment width / text padding):
 - Label: Medium at the tier size, centered, primary ink; white on an accent
   segment; `25%` when disabled. Icons are drawn before the text (leading side,
   RTL aware).
-- Close buttons: `SE_TabBarTabLeft/RightButton` allocate the space, the text
-  rect (and `CT_TabBarTab` width) subtracts it, and `PE_IndicatorTabClose` is
-  drawn as a rounded `x` glyph (subtle hover disc).
+- Close buttons: `SE_TabBarTabLeft/RightButton` allocate the space (right
+  button on the right in LTR, mirrored in RTL), the text rect (and
+  `CT_TabBarTab` width) subtracts it, and `PE_IndicatorTabClose` is drawn as a
+  rounded `x` glyph (subtle hover disc).
 - `PM_TabBarTabHSpace/VSpace/Overlap/BaseHeight/BaseOverlap` are 0 because
   `CT_TabBarTab` is fully computed by the module; `PE_FrameTabBarBase` draws
   nothing.
@@ -473,9 +474,15 @@ disabled item.
   shared and also used by combo and spin boxes.
 - `QTextEdit` / `QPlainTextEdit` (multi-line editors) share the same material:
   `PE_Frame` paints the rounded field, the viewport's own background fill is
-  disabled so the corners stay round, and the editor font (Medium, 13px) and
-  text/placeholder ink are synced through polish/unpolish. No I-beam override
-  is applied to multi-line editors.
+  disabled so the corners stay round, and the editor font (normal weight,
+  13px) and text/placeholder ink are synced through polish/unpolish. No I-beam
+  override is applied to multi-line editors.
+- Editable combo boxes and spin boxes: the embedded `QLineEdit` does not paint
+  its own panel or frame anymore, so the rounded field and border drawn by the
+  owning combo/spin module show through instead of a square, borderless patch.
+- The accent I-beam is positioned with the same contents inset as the drawn
+  text (`SE_LineEditContents`), so it sits exactly after the character
+  instead of trailing it.
 
 ### Colors (`colors.md`) - deferred
 

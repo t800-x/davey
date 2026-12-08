@@ -717,6 +717,9 @@ void drawIBeam(QPainter *painter,
                const QColor &accentColor)
 {
     const QRect cursorRect = lineEdit->inputMethodQuery(Qt::ImCursorRectangle).toRect();
+    // The text is drawn inside SE_LineEditContents, which is inset from the
+    // frame; the cursor rectangle only accounts for the frame width.
+    const int leftInset = qMax(0, metrics.leftPad - 2);
 
     qreal beamH = static_cast<qreal>(metrics.beamHeight);
     if (cursorRect.isValid() && cursorRect.height() > beamH) {
@@ -724,9 +727,9 @@ void drawIBeam(QPainter *painter,
     }
     beamH = qMin(beamH, qMax<qreal>(1.0, targetRect.height() - 2.0));
 
-    qreal beamX = targetRect.left() + metrics.leftPad;
+    qreal beamX = targetRect.left() + leftInset;
     if (cursorRect.isValid()) {
-        beamX = targetRect.left() + static_cast<qreal>(cursorRect.x());
+        beamX = targetRect.left() + leftInset + static_cast<qreal>(cursorRect.x());
     }
 
     const qreal minX = targetRect.left() + 2.0;
@@ -751,7 +754,7 @@ QFont multilineEditorFont(const QWidget *editor)
 {
     const TextFieldMetrics metrics = metricsTable(TextFieldSize::Regular);
     QFont target = editor->font();
-    target.setWeight(QFont::Medium);
+    target.setWeight(QFont::Normal);
     target.setPixelSize(metrics.fontPixelSize);
     return target;
 }
@@ -1350,7 +1353,9 @@ bool drawTextFieldPanel(const QStyleOption *option,
 
     const QWidget *effectiveWidget = effectiveTextFieldWidget(option, widget);
     if (isEmbeddedLineEdit(effectiveWidget)) {
-        return false;
+        // The owning combo box / spin box paints the field (border, radius and
+        // surface) around this line edit; stay transparent so it shows.
+        return true;
     }
 
     const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
@@ -1403,7 +1408,9 @@ bool drawTextFieldFrame(const QStyleOption *option,
 {
     Q_UNUSED(painter);
     const QWidget *effectiveWidget = effectiveTextFieldWidget(option, widget);
-    return isStandaloneFramedLineEdit(effectiveWidget);
+    // The frame is drawn by the text field panel, or by the owning combo box /
+    // spin box for embedded line edits; never let the base style add another.
+    return qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr;
 }
 
 bool drawMultilineTextEditorFrame(const QStyleOption *option,

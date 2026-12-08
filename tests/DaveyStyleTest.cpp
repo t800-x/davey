@@ -213,7 +213,7 @@ private Q_SLOTS:
         textEdit.resize(200, 80);
         textEdit.ensurePolished();
         QVERIFY(!textEdit.viewport()->autoFillBackground());
-        QCOMPARE(textEdit.font().weight(), QFont::Medium);
+        QCOMPARE(textEdit.font().weight(), QFont::Normal);
         QCOMPARE(textEdit.font().pixelSize(), 13);
 
         QPlainTextEdit plainTextEdit;
