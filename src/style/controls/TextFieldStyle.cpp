@@ -10,15 +10,18 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QHash>
+#include <QAbstractScrollArea>
 #include <QLineEdit>
 #include <QList>
 #include <QMetaObject>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QStyleOption>
 #include <QStyleOptionFrame>
+#include <QTextEdit>
 #include <QTimer>
 #include <QVariant>
 #include <QVariantAnimation>
@@ -250,19 +253,33 @@ QColor resolveAccentColor(const QPalette &palette)
     return style::isDarkPalette(palette) ? QColor(0x00, 0x91, 0xFF) : QColor(0x00, 0x88, 0xFF);
 }
 
-QColor resolveBackgroundColor(const QPalette &palette, bool enabled, bool dark)
+QColor resolveSurfaceColor(const QPalette &palette)
 {
     QColor base = palette.color(QPalette::Active, QPalette::Base);
     if (!base.isValid()) {
         base = palette.color(QPalette::Base);
     }
+
+    if (style::isDarkPalette(palette) && base.lightnessF() < 0.05) {
+        // A pure-black Base reads as a hole next to the window chrome. Lift it
+        // with a small neutral overlay so the result stays system-derived.
+        base = style::compositeOver(
+            base, style::withAlpha(style::overlayColor(palette), 0.10));
+    }
+
+    return base;
+}
+
+QColor resolveBackgroundColor(const QPalette &palette, bool enabled, bool dark)
+{
+    const QColor surface = resolveSurfaceColor(palette);
     if (!enabled) {
         // Spec:
         //   Light Disabled: fill:rgba(255,255,255,0.5)
         //   Dark Disabled:  fill:rgba(30,30,30,0.5) + opacity:0.5 => effective 0.25 alpha
-        return style::withAlpha(base, base.alphaF() * (dark ? 0.25 : 0.5));
+        return style::withAlpha(surface, surface.alphaF() * (dark ? 0.25 : 0.5));
     }
-    return base;
+    return surface;
 }
 
 QColor resolveBorderColor(bool enabled, bool dark)
@@ -310,6 +327,37 @@ QHash<const QLineEdit *, TextFieldState> &states()
     return s_states;
 }
 
+struct MultilineEditorState {
+    QPointer<QWidget> editor;
+    QPointer<QWidget> viewport;
+    QStyle *style = nullptr;
+    QList<QMetaObject::Connection> connections;
+
+    bool managedFont = false;
+    QFont appliedFont;
+    bool applyingFont = false;
+    QFont originalDocumentFont;
+
+    bool managedPalette = false;
+    QPalette appliedPalette;
+    bool applyingPalette = false;
+
+    bool changedViewportBackground = false;
+    bool viewportAutoFill = true;
+};
+
+QHash<const QWidget *, MultilineEditorState> &multilineStates()
+{
+    static QHash<const QWidget *, MultilineEditorState> s_states;
+    return s_states;
+}
+
+bool isMultilineTextEditor(const QWidget *widget)
+{
+    return qobject_cast<const QTextEdit *>(widget) != nullptr
+        || qobject_cast<const QPlainTextEdit *>(widget) != nullptr;
+}
+
 bool canShowTypingState(const QLineEdit *lineEdit)
 {
     return lineEdit != nullptr
@@ -346,24 +394,9 @@ void syncManagedFont(TextFieldState &state)
     }
 }
 
-void syncManagedPalette(TextFieldState &state, bool resetToApplicationPalette = false)
+QPalette styledTextPalette(const QPalette &source)
 {
-    QLineEdit *lineEdit = state.lineEdit;
-    if (lineEdit == nullptr || isEmbeddedLineEdit(lineEdit) || !lineEdit->hasFrame()) {
-        return;
-    }
-
-    if (!state.managedPalette && lineEdit->testAttribute(Qt::WA_SetPalette)) {
-        return;
-    }
-
-    if (resetToApplicationPalette && state.managedPalette) {
-        state.applyingPalette = true;
-        lineEdit->setPalette(QPalette());
-        state.applyingPalette = false;
-    }
-
-    QPalette pal = lineEdit->palette();
+    QPalette pal = source;
     const bool dark = style::isDarkPalette(pal);
 
     QColor activeInk = pal.color(QPalette::Active, QPalette::Text);
@@ -387,7 +420,27 @@ void syncManagedPalette(TextFieldState &state, bool resetToApplicationPalette = 
     pal.setColor(QPalette::Active, QPalette::PlaceholderText, placeholderInk);
     pal.setColor(QPalette::Inactive, QPalette::PlaceholderText, placeholderInk);
     pal.setColor(QPalette::Disabled, QPalette::PlaceholderText, placeholderInk);
+    return pal;
+}
 
+void syncManagedPalette(TextFieldState &state, bool resetToApplicationPalette = false)
+{
+    QLineEdit *lineEdit = state.lineEdit;
+    if (lineEdit == nullptr || isEmbeddedLineEdit(lineEdit) || !lineEdit->hasFrame()) {
+        return;
+    }
+
+    if (!state.managedPalette && lineEdit->testAttribute(Qt::WA_SetPalette)) {
+        return;
+    }
+
+    if (resetToApplicationPalette && state.managedPalette) {
+        state.applyingPalette = true;
+        lineEdit->setPalette(QPalette());
+        state.applyingPalette = false;
+    }
+
+    const QPalette pal = styledTextPalette(lineEdit->palette());
     if (!state.managedPalette || pal != lineEdit->palette()) {
         state.managedPalette = true;
         state.appliedPalette = pal;
@@ -694,6 +747,122 @@ void drawIBeam(QPainter *painter,
     painter->fillPath(beamPath, accentColor);
 }
 
+QFont multilineEditorFont(const QWidget *editor)
+{
+    const TextFieldMetrics metrics = metricsTable(TextFieldSize::Regular);
+    QFont target = editor->font();
+    target.setWeight(QFont::Medium);
+    target.setPixelSize(metrics.fontPixelSize);
+    return target;
+}
+
+void syncMultilineFont(MultilineEditorState &state)
+{
+    QWidget *editor = state.editor;
+    if (editor == nullptr) {
+        return;
+    }
+    if (!state.managedFont && editor->testAttribute(Qt::WA_SetFont)) {
+        return;
+    }
+
+    const QFont target = multilineEditorFont(editor);
+    if (state.managedFont && editor->font() == target) {
+        return;
+    }
+
+    if (!state.managedFont) {
+        state.originalDocumentFont = editor->font();
+    }
+    state.managedFont = true;
+    state.appliedFont = target;
+    state.applyingFont = true;
+    editor->setFont(target);
+    if (auto *textEdit = qobject_cast<QTextEdit *>(editor)) {
+        textEdit->document()->setDefaultFont(target);
+    } else if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(editor)) {
+        plainTextEdit->document()->setDefaultFont(target);
+    }
+    state.applyingFont = false;
+}
+
+void syncMultilinePalette(MultilineEditorState &state, bool resetToApplicationPalette = false)
+{
+    QWidget *editor = state.editor;
+    if (editor == nullptr) {
+        return;
+    }
+    if (!state.managedPalette && editor->testAttribute(Qt::WA_SetPalette)) {
+        return;
+    }
+
+    if (resetToApplicationPalette && state.managedPalette) {
+        state.applyingPalette = true;
+        editor->setPalette(QPalette());
+        state.applyingPalette = false;
+    }
+
+    const QPalette pal = styledTextPalette(editor->palette());
+    if (!state.managedPalette || pal != editor->palette()) {
+        state.managedPalette = true;
+        state.appliedPalette = pal;
+        state.applyingPalette = true;
+        editor->setPalette(pal);
+        state.applyingPalette = false;
+    }
+}
+
+void syncMultilineViewport(MultilineEditorState &state)
+{
+    auto *scrollArea = qobject_cast<QAbstractScrollArea *>(state.editor.data());
+    if (scrollArea == nullptr || scrollArea->viewport() == nullptr) {
+        return;
+    }
+
+    QWidget *viewport = scrollArea->viewport();
+    if (!state.changedViewportBackground) {
+        state.viewport = viewport;
+        state.viewportAutoFill = viewport->autoFillBackground();
+        state.changedViewportBackground = true;
+    }
+    // The frame paints the surface; the viewport must not cover the rounded
+    // corners with its own square background.
+    viewport->setAutoFillBackground(false);
+}
+
+void clearMultilineState(MultilineEditorState &state, bool restoreWidgetProperties)
+{
+    for (const QMetaObject::Connection &conn : std::as_const(state.connections)) {
+        QObject::disconnect(conn);
+    }
+    state.connections.clear();
+
+    if (restoreWidgetProperties && state.editor) {
+        if (state.managedFont) {
+            state.applyingFont = true;
+            state.editor->setFont(state.originalDocumentFont);
+            if (auto *textEdit = qobject_cast<QTextEdit *>(state.editor.data())) {
+                textEdit->document()->setDefaultFont(state.originalDocumentFont);
+            } else if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(state.editor.data())) {
+                plainTextEdit->document()->setDefaultFont(state.originalDocumentFont);
+            }
+            state.applyingFont = false;
+            state.managedFont = false;
+        }
+        if (state.managedPalette) {
+            state.applyingPalette = true;
+            state.editor->setPalette(QPalette());
+            state.applyingPalette = false;
+            state.managedPalette = false;
+        }
+    }
+
+    if (state.changedViewportBackground && state.viewport) {
+        state.viewport->setAutoFillBackground(state.viewportAutoFill);
+    }
+    state.changedViewportBackground = false;
+}
+
 } // namespace
 
 bool polishTextField(QLineEdit *lineEdit, QStyle *style)
@@ -903,6 +1072,114 @@ void destroyAllTextFieldFocusRings()
     for (auto it = all.begin(); it != all.end(); ++it) {
         clearStateResources(it.value(), false);
     }
+
+    auto allEditors = std::exchange(multilineStates(), {});
+    for (auto it = allEditors.begin(); it != allEditors.end(); ++it) {
+        clearMultilineState(it.value(), false);
+    }
+}
+
+bool polishMultilineTextEditor(QWidget *editor, QStyle *style)
+{
+    if (!isMultilineTextEditor(editor) || style == nullptr) {
+        return false;
+    }
+
+    const QWidget *key = editor;
+    MultilineEditorState &state = multilineStates()[key];
+    state.editor = editor;
+    state.style = style;
+
+    editor->removeEventFilter(style);
+    editor->installEventFilter(style);
+
+    if (state.connections.isEmpty()) {
+        state.connections.append(QObject::connect(editor, &QObject::destroyed, [key]() {
+            auto it = multilineStates().find(key);
+            if (it == multilineStates().end()) {
+                return;
+            }
+            MultilineEditorState st = std::move(it.value());
+            multilineStates().erase(it);
+            clearMultilineState(st, false);
+        }));
+    }
+
+    syncMultilineFont(state);
+    syncMultilinePalette(state);
+    syncMultilineViewport(state);
+    return true;
+}
+
+bool unpolishMultilineTextEditor(QWidget *editor, QStyle *style)
+{
+    if (editor == nullptr) {
+        return false;
+    }
+
+    if (style != nullptr) {
+        editor->removeEventFilter(style);
+    }
+
+    auto it = multilineStates().find(editor);
+    if (it == multilineStates().end()) {
+        return isMultilineTextEditor(editor);
+    }
+
+    MultilineEditorState st = std::move(it.value());
+    multilineStates().erase(it);
+    clearMultilineState(st, true);
+    return true;
+}
+
+bool handleMultilineTextEditorEvent(QWidget *editor, QEvent *event)
+{
+    if (editor == nullptr || event == nullptr) {
+        return false;
+    }
+
+    auto it = multilineStates().find(editor);
+    if (it == multilineStates().end()) {
+        return false;
+    }
+
+    MultilineEditorState &state = it.value();
+    switch (event->type()) {
+    case QEvent::FontChange:
+        if (!state.applyingFont && editor->font() != state.appliedFont) {
+            state.managedFont = false;
+        }
+        break;
+
+    case QEvent::PaletteChange:
+        if (!state.applyingPalette && editor->palette() != state.appliedPalette) {
+            state.managedPalette = false;
+        }
+        break;
+
+    case QEvent::ApplicationPaletteChange:
+    case QEvent::ThemeChange:
+        if (state.managedPalette) {
+            syncMultilinePalette(state, true);
+        }
+        if (state.managedFont) {
+            syncMultilineFont(state);
+        }
+        break;
+
+    case QEvent::Destroy:
+        {
+            MultilineEditorState st = std::move(it.value());
+            multilineStates().erase(it);
+            clearMultilineState(st, false);
+        }
+        break;
+
+    default:
+        break;
+    }
+
+    return false;
 }
 
 int textFieldPixelMetric(QStyle::PixelMetric metric,
@@ -1117,6 +1394,17 @@ bool drawTextFieldFrame(const QStyleOption *option,
     Q_UNUSED(painter);
     const QWidget *effectiveWidget = effectiveTextFieldWidget(option, widget);
     return isStandaloneFramedLineEdit(effectiveWidget);
+}
+
+bool drawMultilineTextEditorFrame(const QStyleOption *option,
+                                  QPainter *painter,
+                                  const QWidget *widget)
+{
+    const QWidget *effectiveWidget = effectiveTextFieldWidget(option, widget);
+    if (!isMultilineTextEditor(effectiveWidget)) {
+        return false;
+    }
+    return drawTextFieldPanel(option, painter, widget);
 }
 
 bool drawTextFieldFocusFrame(const QStyle *style,

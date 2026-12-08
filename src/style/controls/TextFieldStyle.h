@@ -15,6 +15,16 @@ namespace davey::controls {
 bool polishTextField(QLineEdit *lineEdit, QStyle *style);
 bool unpolishTextField(QLineEdit *lineEdit, QStyle *style);
 bool handleTextFieldEvent(QLineEdit *lineEdit, QEvent *event);
+
+// Multi-line editors (QTextEdit / QPlainTextEdit) share the text field
+// material: same surface, ink, font and rounded frame.
+bool polishMultilineTextEditor(QWidget *editor, QStyle *style);
+bool unpolishMultilineTextEditor(QWidget *editor, QStyle *style);
+bool handleMultilineTextEditorEvent(QWidget *editor, QEvent *event);
+bool drawMultilineTextEditorFrame(const QStyleOption *option,
+                                  QPainter *painter,
+                                  const QWidget *widget);
+
 void destroyAllTextFieldFocusRings();
 
 int textFieldPixelMetric(QStyle::PixelMetric metric,

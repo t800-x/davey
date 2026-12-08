@@ -25,6 +25,8 @@
 #include <QStyleOptionTab>
 #include <QStyleOptionViewItem>
 #include <QTabBar>
+#include <QTextEdit>
+#include <QPlainTextEdit>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -198,6 +200,48 @@ private Q_SLOTS:
         canvas.fill(Qt::transparent);
         box.render(&canvas);
         QVERIFY(!canvas.isNull());
+    }
+
+    void multilineTextEditorsAndSurface()
+    {
+        davey::DaveyStyle style;
+
+        QTextEdit textEdit;
+        textEdit.setStyle(&style);
+        textEdit.resize(200, 80);
+        textEdit.ensurePolished();
+        QVERIFY(!textEdit.viewport()->autoFillBackground());
+        QCOMPARE(textEdit.font().weight(), QFont::Medium);
+        QCOMPARE(textEdit.font().pixelSize(), 13);
+
+        QPlainTextEdit plainTextEdit;
+        plainTextEdit.setStyle(&style);
+        plainTextEdit.resize(200, 80);
+        plainTextEdit.ensurePolished();
+        QVERIFY(!plainTextEdit.viewport()->autoFillBackground());
+
+        // Dark themes with a pure-black Base get a lifted, neutral surface.
+        QStyleOptionFrame option;
+        option.initFrom(&textEdit);
+        option.rect = QRect(0, 0, 200, 80);
+        option.lineWidth = 1;
+        QPalette dark = option.palette;
+        dark.setColor(QPalette::Window, QColor(0x20, 0x20, 0x20));
+        dark.setColor(QPalette::Base, Qt::black);
+        dark.setColor(QPalette::WindowText, Qt::white);
+        option.palette = dark;
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        {
+            QPainter painter(&canvas);
+            style.drawPrimitive(QStyle::PE_Frame, &option, &painter, &textEdit);
+        }
+        const QImage image = canvas.toImage();
+        const QColor center = image.pixelColor(100, 40);
+        QVERIFY(center.lightness() > 0);
+        QVERIFY(center.lightness() < 80);
+        QCOMPARE(qAlpha(image.pixel(0, 0)), 0);
     }
 
     void checkBoxMetricsRectsAndPainting()

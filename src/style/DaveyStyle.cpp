@@ -18,10 +18,12 @@
 #include <QEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStyleFactory>
+#include <QTextEdit>
 #include <QToolButton>
 
 namespace davey {
@@ -95,6 +97,18 @@ void DaveyStyle::polish(QWidget *widget)
         }
     }
 
+    if (auto *textEdit = qobject_cast<QTextEdit *>(widget)) {
+        if (controls::polishMultilineTextEditor(textEdit, this)) {
+            return;
+        }
+    }
+
+    if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(widget)) {
+        if (controls::polishMultilineTextEditor(plainTextEdit, this)) {
+            return;
+        }
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::polishProgressBar(progressBar);
     }
@@ -130,6 +144,18 @@ void DaveyStyle::unpolish(QWidget *widget)
         }
     }
 
+    if (auto *textEdit = qobject_cast<QTextEdit *>(widget)) {
+        if (controls::unpolishMultilineTextEditor(textEdit, this)) {
+            return;
+        }
+    }
+
+    if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(widget)) {
+        if (controls::unpolishMultilineTextEditor(plainTextEdit, this)) {
+            return;
+        }
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::unpolishProgressBar(progressBar);
     }
@@ -143,6 +169,14 @@ bool DaveyStyle::eventFilter(QObject *watched, QEvent *event)
         controls::handleMenuEvent(menu, event);
     } else if (auto *lineEdit = qobject_cast<QLineEdit *>(watched)) {
         if (controls::handleTextFieldEvent(lineEdit, event)) {
+            return true;
+        }
+    } else if (auto *textEdit = qobject_cast<QTextEdit *>(watched)) {
+        if (controls::handleMultilineTextEditorEvent(textEdit, event)) {
+            return true;
+        }
+    } else if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(watched)) {
+        if (controls::handleMultilineTextEditorEvent(plainTextEdit, event)) {
             return true;
         }
     }
@@ -490,6 +524,12 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         return;
     case PE_FrameLineEdit:
         if (controls::drawTextFieldFrame(option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    case PE_Frame:
+        if (controls::drawMultilineTextEditorFrame(option, painter, widget)) {
             return;
         }
         QProxyStyle::drawPrimitive(element, option, painter, widget);
