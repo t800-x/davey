@@ -27,6 +27,7 @@
 #include <QTabBar>
 #include <QTextEdit>
 #include <QPlainTextEdit>
+#include <QTimer>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -518,6 +519,37 @@ private Q_SLOTS:
         style.drawControl(QStyle::CE_ComboBoxLabel, &option, &painter, &combo);
         painter.end();
         QVERIFY(!canvas.isNull());
+    }
+
+    void comboBoxMenuPopup()
+    {
+        davey::DaveyStyle style;
+        QComboBox combo;
+        combo.setStyle(&style);
+        combo.addItems({QStringLiteral("First"), QStringLiteral("Second"), QStringLiteral("Third")});
+        combo.resize(160, 24);
+        combo.ensurePolished();
+        combo.show();
+
+        bool menuSeen = false;
+        QTimer::singleShot(50, &combo, [&menuSeen]() {
+            QWidget *popup = QApplication::activePopupWidget();
+            if (popup == nullptr) {
+                return;
+            }
+            if (auto *menu = qobject_cast<QMenu *>(popup)) {
+                menuSeen = true;
+                menu->setActiveAction(menu->actions().at(1));
+                QTest::keyClick(menu, Qt::Key_Return);
+            } else {
+                popup->close();
+            }
+        });
+
+        QTest::mouseClick(&combo, Qt::LeftButton, {}, combo.rect().center());
+        QTest::qWait(100);
+        QVERIFY(menuSeen);
+        QCOMPARE(combo.currentIndex(), 1);
     }
 
     void spinBoxMetricsRectsAndPainting()

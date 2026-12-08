@@ -1,13 +1,22 @@
 #include "style/controls/ComboBoxStyle.h"
+#include "style/controls/TextFieldStyle.h"
 #include "style/StyleHelpers.h"
 
+#include <QAbstractItemModel>
+#include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QFont>
 #include <QFontMetrics>
 #include <QIcon>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPalette>
+#include <QPointer>
 #include <QStyleOptionComboBox>
+#include <QTimer>
 #include <QtMath>
 
 namespace davey::controls {
@@ -38,6 +47,10 @@ enum class ComboTier {
 //  3 Rg: 24 / 6 / 28 / 2 / 4.5 / 10px Bold
 //  4 Lg: 28 / 7 / 28 / 2 / 5.5 / 12.5px Bold
 //  5 XL: 36 / 9 / 36 / 3 / 6.5 / 13px Bold
+//
+// The label now follows the text field (Medium, same pixel sizes) instead of
+// the reference's Bold: the bold small text rendered blurry and did not match
+// the other input controls.
 struct ComboMetrics {
     int height;
     qreal radius;
@@ -48,9 +61,9 @@ struct ComboMetrics {
     int textLeftPad;
 };
 
-constexpr ComboMetrics kMiniCombo {16, 4.0, 20, 2, 2.5, 9, 6};
-constexpr ComboMetrics kSmallCombo {20, 5.0, 24, 2, 3.5, 10, 6};
-constexpr ComboMetrics kRegularCombo {24, 6.0, 28, 2, 4.5, 10, 6};
+constexpr ComboMetrics kMiniCombo {16, 4.0, 20, 2, 2.5, 10, 6};
+constexpr ComboMetrics kSmallCombo {20, 5.0, 24, 2, 3.5, 11, 6};
+constexpr ComboMetrics kRegularCombo {24, 6.0, 28, 2, 4.5, 13, 6};
 constexpr ComboMetrics kLargeCombo {28, 7.0, 28, 2, 5.5, 13, 8};
 constexpr ComboMetrics kExtraLargeCombo {36, 9.0, 36, 3, 6.5, 13, 10};
 
@@ -189,7 +202,7 @@ QRect editFieldRect(const QStyleOptionComboBox *combo, const ComboMetrics &m)
 QColor labelInk(const QStyleOptionComboBox *combo)
 {
     const bool enabled = (combo->state & QStyle::State_Enabled) != 0;
-    const QColor ink = systemColor(combo->palette, QPalette::WindowText);
+    const QColor ink = systemColor(combo->palette, QPalette::Text);
     return enabled ? ink : withAlpha(ink, 0.25);
 }
 
@@ -214,6 +227,57 @@ void drawChevron(QPainter *painter, const QRect &rect, const QColor &color)
     painter->setPen(QPen(color, 1.65, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->drawPath(path);
     painter->restore();
+}
+
+void showComboBoxMenu(QComboBox *combo)
+{
+    if (combo == nullptr || !combo->isEnabled()) {
+        return;
+    }
+
+    QMenu menu(combo);
+    menu.setStyle(combo->style());
+    menu.setFont(combo->font());
+    menu.setMinimumWidth(combo->width());
+
+    QAbstractItemModel *model = combo->model();
+    const int current = combo->currentIndex();
+    if (model != nullptr) {
+        const int column = combo->modelColumn();
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const QModelIndex index = model->index(row, column);
+            if (!index.isValid()) {
+                continue;
+            }
+            if (model->data(index, Qt::AccessibleDescriptionRole).toString()
+                == QLatin1String("separator")) {
+                menu.addSeparator();
+                continue;
+            }
+
+            const QString text = model->data(index, Qt::DisplayRole).toString();
+            const QIcon icon = qvariant_cast<QIcon>(model->data(index, Qt::DecorationRole));
+            QAction *action = icon.isNull() ? menu.addAction(text) : menu.addAction(icon, text);
+            action->setEnabled((model->flags(index) & Qt::ItemIsEnabled) != 0);
+            action->setCheckable(true);
+            action->setChecked(row == current);
+            action->setData(row);
+        }
+    }
+
+    if (menu.actions().isEmpty()) {
+        return;
+    }
+
+    QAction *chosen = menu.exec(combo->mapToGlobal(QPoint(0, combo->height())));
+    if (chosen != nullptr && chosen->data().isValid()) {
+        combo->setCurrentIndex(chosen->data().toInt());
+    }
+}
+
+void openComboBoxMenuLater(QComboBox *combo)
+{
+    QTimer::singleShot(0, combo, [combo]() { showComboBoxMenu(combo); });
 }
 
 } // namespace
@@ -325,25 +389,20 @@ void drawComboBox(const QStyle *style,
 
     const ComboTier tier = resolveTier(combo, widget);
     const ComboMetrics &m = metricsFor(tier);
-    const bool dark = isDarkPalette(combo->palette);
     const bool enabled = (combo->state & QStyle::State_Enabled) != 0;
     const bool pressed = (combo->state & QStyle::State_Sunken) != 0;
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    // Text field panel (same material as TextFieldStyle's standalone field).
+    // One continuous text-field surface; the chevron sits directly on it.
     const QRectF bounds(combo->rect);
     const QRectF fillRect = bounds.adjusted(1.0, 1.0, -1.0, -1.0);
     const qreal innerRadius = qMax<qreal>(0.0, m.radius - 1.0);
 
-    const QColor base = combo->palette.color(QPalette::Active, QPalette::Base);
-    const QColor fillColor = enabled
-        ? base
-        : withAlpha(base, base.alphaF() * (dark ? 0.25 : 0.5));
+    const QColor fillColor = textFieldFillColor(combo->palette, enabled);
+    const QColor borderColor = textFieldBorderColor(combo->palette, enabled);
     const QColor overlay = overlayColor(combo->palette);
-    const QColor borderColor = withAlpha(
-        overlay, dark ? 0.04 * (enabled ? 1.0 : 0.5) : (enabled ? 0.05 : 0.04));
 
     const QPainterPath outerPath = smoothRoundedRectPath(bounds, m.radius, kSquircleSmoothing);
     const QPainterPath fillPath = smoothRoundedRectPath(fillRect, innerRadius, kSquircleSmoothing);
@@ -355,26 +414,21 @@ void drawComboBox(const QStyle *style,
     borderBand.addPath(fillPath);
     painter->fillPath(borderBand, borderColor);
 
-    // Menu button background.
-    const QRect arrowBg = arrowBackgroundRect(combo, m);
-    QColor arrowFill;
-    if (!enabled) {
-        arrowFill = withAlpha(overlay, 0.04);
-    } else if (pressed) {
-        arrowFill = withAlpha(overlay, 0.16);
-    } else {
-        arrowFill = withAlpha(overlay, dark ? 0.07 : 0.08);
+    // No permanent pill behind the arrow; only a pressed state gets a
+    // subtle background for feedback.
+    const QRect arrow = arrowRect(combo, m);
+    if (enabled && pressed) {
+        painter->setPen(Qt::NoPen);
+        painter->fillPath(
+            smoothRoundedRectPath(QRectF(arrowBackgroundRect(combo, m)), m.arrowRadius,
+                                  kSquircleSmoothing),
+            withAlpha(overlay, 0.16));
     }
 
-    painter->setPen(Qt::NoPen);
-    painter->fillPath(smoothRoundedRectPath(QRectF(arrowBg), m.arrowRadius, kSquircleSmoothing),
-                      arrowFill);
-
-    // Chevron glyph (the reference's "untitled" text placeholder).
     const QColor chevronColor = !enabled
-        ? withAlpha(systemColor(combo->palette, QPalette::WindowText), 0.25)
+        ? withAlpha(systemColor(combo->palette, QPalette::Text), 0.25)
         : labelInk(combo);
-    drawChevron(painter, arrowBg, chevronColor);
+    drawChevron(painter, arrow, chevronColor);
 
     if ((combo->state & QStyle::State_HasFocus)
         && (combo->state & QStyle::State_KeyboardFocusChange)) {
@@ -407,7 +461,7 @@ void drawComboBoxLabel(const QStyle *style,
 
     QFont font = (widget != nullptr) ? widget->font() : QApplication::font();
     font.setPixelSize(m.fontPixelSize);
-    font.setWeight(QFont::Bold);
+    font.setWeight(QFont::Medium);
 
     const QFontMetrics fm(font);
     const QColor ink = labelInk(combo);
@@ -442,6 +496,62 @@ void drawComboBoxLabel(const QStyle *style,
     }
 
     painter->restore();
+}
+
+bool polishComboBox(QComboBox *combo, QStyle *style)
+{
+    if (combo == nullptr || style == nullptr) {
+        return false;
+    }
+    combo->removeEventFilter(style);
+    combo->installEventFilter(style);
+    return true;
+}
+
+bool unpolishComboBox(QComboBox *combo, QStyle *style)
+{
+    if (combo == nullptr) {
+        return false;
+    }
+    if (style != nullptr) {
+        combo->removeEventFilter(style);
+    }
+    return true;
+}
+
+bool handleComboBoxEvent(QComboBox *combo, QEvent *event)
+{
+    if (combo == nullptr || event == nullptr || !combo->isEnabled()) {
+        return false;
+    }
+
+    switch (event->type()) {
+    case QEvent::MouseButtonPress: {
+        const auto *mouse = static_cast<const QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            return false;
+        }
+        openComboBoxMenuLater(combo);
+        return true;
+    }
+
+    case QEvent::KeyPress: {
+        const auto *key = static_cast<const QKeyEvent *>(event);
+        const bool opens = key->key() == Qt::Key_F4
+            || (key->key() == Qt::Key_Down && (key->modifiers() & Qt::AltModifier))
+            || (key->key() == Qt::Key_Down && !combo->isEditable());
+        if (opens) {
+            openComboBoxMenuLater(combo);
+            return true;
+        }
+        break;
+    }
+
+    default:
+        break;
+    }
+
+    return false;
 }
 
 } // namespace davey::controls

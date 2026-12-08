@@ -1,4 +1,5 @@
 #include "style/controls/SpinBoxStyle.h"
+#include "style/controls/TextFieldStyle.h"
 #include "style/StyleHelpers.h"
 
 #include <QApplication>
@@ -364,22 +365,19 @@ void drawSpinBox(const QStyle *style,
 
     const StepperTier tier = resolveTier(spin, widget);
     const StepperMetrics &m = metricsFor(tier);
-    const bool dark = isDarkPalette(spin->palette);
     const bool enabled = (spin->state & QStyle::State_Enabled) != 0;
     const bool overGlass = isOverGlassSurface(widget);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    // Field.
+    // Field: same material as the standalone text field.
     const QRectF bounds(spin->rect);
     const QRectF fillRect = bounds.adjusted(1.0, 1.0, -1.0, -1.0);
     const qreal innerRadius = qMax<qreal>(0.0, m.radius - 1.0);
-    const QColor base = spin->palette.color(QPalette::Active, QPalette::Base);
-    const QColor fillColor = enabled ? base : withAlpha(base, base.alphaF() * (dark ? 0.25 : 0.5));
+    const QColor fillColor = textFieldFillColor(spin->palette, enabled);
     const QColor overlay = overlayColor(spin->palette);
-    const QColor borderColor = withAlpha(
-        overlay, dark ? 0.04 * (enabled ? 1.0 : 0.5) : (enabled ? 0.05 : 0.04));
+    const QColor borderColor = textFieldBorderColor(spin->palette, enabled);
 
     const QPainterPath outerPath = smoothRoundedRectPath(bounds, m.radius, kSquircleSmoothing);
     const QPainterPath fillPath = smoothRoundedRectPath(fillRect, innerRadius, kSquircleSmoothing);

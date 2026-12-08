@@ -4,12 +4,18 @@
 #include <QSize>
 #include <QStyle>
 
+class QComboBox;
+class QEvent;
 class QPainter;
 class QStyleOption;
 class QStyleOptionComplex;
 class QWidget;
 
 namespace davey::controls {
+
+bool polishComboBox(QComboBox *combo, QStyle *style);
+bool unpolishComboBox(QComboBox *combo, QStyle *style);
+bool handleComboBoxEvent(QComboBox *combo, QEvent *event);
 
 int comboBoxPixelMetric(QStyle::PixelMetric metric,
                         const QStyleOption *option,

@@ -3,6 +3,7 @@
 #include <QRect>
 #include <QSize>
 #include <QStyle>
+#include <QColor>
 
 class QEvent;
 class QLineEdit;
@@ -31,6 +32,10 @@ int textFieldPixelMetric(QStyle::PixelMetric metric,
                          const QStyleOption *option,
                          const QWidget *widget,
                          bool &handled);
+
+// Shared field material for composite controls (combo boxes, spin boxes).
+QColor textFieldFillColor(const QPalette &palette, bool enabled);
+QColor textFieldBorderColor(const QPalette &palette, bool enabled);
 
 int textFieldStyleHint(QStyle::StyleHint hint,
                        const QStyleOption *option,

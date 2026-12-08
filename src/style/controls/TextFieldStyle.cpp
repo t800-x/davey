@@ -1182,6 +1182,16 @@ bool handleMultilineTextEditorEvent(QWidget *editor, QEvent *event)
     return false;
 }
 
+QColor textFieldFillColor(const QPalette &palette, bool enabled)
+{
+    return resolveBackgroundColor(palette, enabled, style::isDarkPalette(palette));
+}
+
+QColor textFieldBorderColor(const QPalette &palette, bool enabled)
+{
+    return resolveBorderColor(enabled, style::isDarkPalette(palette));
+}
+
 int textFieldPixelMetric(QStyle::PixelMetric metric,
                          const QStyleOption *option,
                          const QWidget *widget,

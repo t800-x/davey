@@ -16,6 +16,7 @@
 #include "style/controls/TextFieldStyle.h"
 
 #include <QEvent>
+#include <QComboBox>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -109,6 +110,12 @@ void DaveyStyle::polish(QWidget *widget)
         }
     }
 
+    if (auto *comboBox = qobject_cast<QComboBox *>(widget)) {
+        if (controls::polishComboBox(comboBox, this)) {
+            return;
+        }
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::polishProgressBar(progressBar);
     }
@@ -156,6 +163,12 @@ void DaveyStyle::unpolish(QWidget *widget)
         }
     }
 
+    if (auto *comboBox = qobject_cast<QComboBox *>(widget)) {
+        if (controls::unpolishComboBox(comboBox, this)) {
+            return;
+        }
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::unpolishProgressBar(progressBar);
     }
@@ -177,6 +190,10 @@ bool DaveyStyle::eventFilter(QObject *watched, QEvent *event)
         }
     } else if (auto *plainTextEdit = qobject_cast<QPlainTextEdit *>(watched)) {
         if (controls::handleMultilineTextEditorEvent(plainTextEdit, event)) {
+            return true;
+        }
+    } else if (auto *comboBox = qobject_cast<QComboBox *>(watched)) {
+        if (controls::handleComboBoxEvent(comboBox, event)) {
             return true;
         }
     }
