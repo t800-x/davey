@@ -385,6 +385,10 @@ Per-tier metrics (height / radius / minimum segment width / text padding):
 - `PM_TabBarTabHSpace/VSpace/Overlap/BaseHeight/BaseOverlap` are 0 because
   `CT_TabBarTab` is fully computed by the module; `PE_FrameTabBarBase` draws
   nothing.
+- Scroll buttons (`ScrollLeftButton` / `ScrollRightButton`): drawn flat (no
+  idle pill) like an auto-raised tool button, so they no longer cover the tabs
+  with an opaque circle when the tab bar is constrained. Hover and press keep
+  the usual button feedback.
 
 Not expressible: the container's material/blur and the segment's inner glass
 shadows. Documented.

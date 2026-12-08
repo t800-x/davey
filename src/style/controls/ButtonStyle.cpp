@@ -18,6 +18,7 @@
 #include <QStyleOptionButton>
 #include <QStyleOptionToolButton>
 #include <QToolBar>
+#include <QTabBar>
 #include <QToolButton>
 #include <QWidget>
 #include <QtGlobal>
@@ -1240,6 +1241,19 @@ QColor resolveToolButtonForegroundColor(const QStyleOptionToolButton *tb,
         : style::withAlpha(btnText, 0.85);
 }
 
+// QTabBar's scroll buttons are plain QToolButtons; draw them flat so they do
+// not cover the tabs with an opaque pill.
+bool isTabScrollButton(const QWidget *widget)
+{
+    if (widget == nullptr) {
+        return false;
+    }
+    const QString name = widget->objectName();
+    return (name == QLatin1String("ScrollLeftButton")
+            || name == QLatin1String("ScrollRightButton"))
+        && qobject_cast<const QTabBar *>(widget->parentWidget()) != nullptr;
+}
+
 } // namespace
 
 void polishButton(QAbstractButton *button)
@@ -1672,7 +1686,7 @@ void drawToolButtonLabel(const QStyle *style,
     const bool overGlass = isOverGlassSurface(widget);
 
     QStyle::State bflags = tb->state;
-    if ((bflags & QStyle::State_AutoRaise)
+    if (((bflags & QStyle::State_AutoRaise) || isTabScrollButton(widget))
         && (!(bflags & QStyle::State_MouseOver) || !(bflags & QStyle::State_Enabled))) {
         bflags &= ~QStyle::State_Raised;
     }
@@ -1806,8 +1820,9 @@ void drawToolButton(const QStyle *style,
         ? style->subControlRect(QStyle::CC_ToolButton, tb, QStyle::SC_ToolButtonMenu, widget)
         : QRect();
 
+    const bool flatScrollButton = isTabScrollButton(widget);
     QStyle::State bflags = tb->state & ~QStyle::State_Sunken;
-    if (bflags & QStyle::State_AutoRaise) {
+    if ((bflags & QStyle::State_AutoRaise) || flatScrollButton) {
         if (!(bflags & QStyle::State_MouseOver) || !(bflags & QStyle::State_Enabled)) {
             bflags &= ~QStyle::State_Raised;
         }
