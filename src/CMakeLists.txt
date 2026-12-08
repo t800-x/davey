@@ -17,6 +17,8 @@ add_library(davey_style STATIC
     style/controls/SliderStyle.cpp
     style/controls/SpinBoxStyle.h
     style/controls/SpinBoxStyle.cpp
+    style/controls/ToggleAnimation.h
+    style/controls/ToggleAnimation.cpp
     style/controls/TabBarStyle.h
     style/controls/TabBarStyle.cpp
     style/controls/ButtonStyle.h

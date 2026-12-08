@@ -1,4 +1,5 @@
 #include "style/controls/RadioButtonStyle.h"
+#include "style/controls/ToggleAnimation.h"
 #include "style/StyleHelpers.h"
 
 #include <QApplication>
@@ -56,6 +57,9 @@ constexpr ToggleMetrics kSmallToggle {14, 11, 3, 2, 4.8, 6.5, 2.0};
 constexpr ToggleMetrics kRegularToggle {16, 13, 3, 4, 4.8, 6.5, 2.0};
 constexpr ToggleMetrics kLargeToggle {18, 13, 5, 5, 5.0, 8.0, 2.0};
 constexpr ToggleMetrics kExtraLargeToggle {18, 13, 7, 9, 5.0, 8.0, 2.0};
+
+// Tiny inset around the row, like the default Qt style's contents margin.
+constexpr int kOuterMargin = 1;
 
 const ToggleMetrics &metricsFor(ToggleTier tier)
 {
@@ -206,9 +210,10 @@ QRectF indicatorRectF(const QStyleOption *option)
 QRect indicatorRect(const QStyleOption *option, const QWidget *widget)
 {
     const ToggleMetrics &m = metricsFor(resolveTier(option, widget));
-    const int h = option->rect.height();
-    const QRect logical(option->rect.left(),
-                        option->rect.top() + qMax(0, (h - m.indicator) / 2),
+    const QRect inner = option->rect.adjusted(kOuterMargin, kOuterMargin,
+                                              -kOuterMargin, -kOuterMargin);
+    const QRect logical(inner.left(),
+                        inner.top() + qMax(0, (inner.height() - m.indicator) / 2),
                         m.indicator,
                         m.indicator);
     return QStyle::visualRect(option->direction, option->rect, logical);
@@ -217,11 +222,12 @@ QRect indicatorRect(const QStyleOption *option, const QWidget *widget)
 QRect labelRect(const QStyleOption *option, const QWidget *widget)
 {
     const ToggleMetrics &m = metricsFor(resolveTier(option, widget));
-    const int left = option->rect.left() + m.indicator + m.gap;
+    const QRect inner = option->rect.adjusted(kOuterMargin, 0, -kOuterMargin, 0);
+    const int left = inner.left() + m.indicator + m.gap;
     const QRect logical(left,
-                        option->rect.top(),
-                        qMax(0, option->rect.right() - left + 1),
-                        option->rect.height());
+                        inner.top(),
+                        qMax(0, inner.right() - left + 1),
+                        inner.height());
     return QStyle::visualRect(option->direction, option->rect, logical);
 }
 
@@ -290,6 +296,15 @@ IndicatorInk resolveInk(const QStyleOption *option, bool overGlass)
     return ink;
 }
 
+QColor blendColor(const QColor &from, const QColor &to, qreal t)
+{
+    const qreal clamped = qBound(0.0, t, 1.0);
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * clamped,
+                            from.greenF() + (to.greenF() - from.greenF()) * clamped,
+                            from.blueF() + (to.blueF() - from.blueF()) * clamped,
+                            from.alphaF() + (to.alphaF() - from.alphaF()) * clamped);
+}
+
 void drawIndicator(const QStyleOption *option, QPainter *painter, const QWidget *widget)
 {
     if (option == nullptr || painter == nullptr) {
@@ -307,7 +322,24 @@ void drawIndicator(const QStyleOption *option, QPainter *painter, const QWidget 
     }
 
     const qreal scale = side / static_cast<qreal>(m.indicator);
-    const IndicatorInk ink = resolveInk(option, overGlass);
+
+    // Animate between the unchecked and checked appearance.
+    QStyleOption offOption(*option);
+    offOption.state &= ~(QStyle::State_On | QStyle::State_NoChange);
+    QStyleOption onOption(*option);
+    onOption.state |= QStyle::State_On;
+    onOption.state &= ~QStyle::State_NoChange;
+
+    const IndicatorInk offInk = resolveInk(&offOption, overGlass);
+    const IndicatorInk onInk = resolveInk(&onOption, overGlass);
+    const qreal progress = toggleAnimationProgress(widget);
+
+    IndicatorInk ink;
+    ink.fill = blendColor(offInk.fill, onInk.fill, progress);
+    ink.opacity = offInk.opacity + (onInk.opacity - offInk.opacity) * progress;
+    ink.mark = onInk.mark;
+    ink.markOpacity = onInk.markOpacity * progress;
+    ink.innerShadow = progress < 0.5 ? offInk.innerShadow : onInk.innerShadow;
 
     QColor fill = ink.fill;
     fill.setAlphaF(fill.alphaF() * ink.opacity);
@@ -336,22 +368,24 @@ void drawIndicator(const QStyleOption *option, QPainter *painter, const QWidget 
     }
 
     const QPointF center = rect.center();
-    const bool on = (option->state & QStyle::State_On) != 0;
     const bool mixed = (option->state & QStyle::State_NoChange) != 0;
+    const qreal markScale = 0.4 + 0.6 * progress;
 
-    if (mixed) {
-        const QRectF dashRect(center.x() - m.dashWidth * scale / 2.0,
-                              center.y() - m.dashHeight * scale / 2.0,
-                              m.dashWidth * scale,
-                              m.dashHeight * scale);
-        const qreal dashRadius = qMin<qreal>(5.0, dashRect.height() / 2.0);
-        painter->setPen(Qt::NoPen);
-        painter->fillPath(smoothRoundedRectPath(dashRect, dashRadius, kSquircleSmoothing), mark);
-    } else if (on) {
-        const qreal dot = m.dot * scale;
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(mark);
-        painter->drawEllipse(center, dot / 2.0, dot / 2.0);
+    if (progress > 0.001) {
+        if (mixed) {
+            const QRectF dashRect(center.x() - m.dashWidth * scale * markScale / 2.0,
+                                  center.y() - m.dashHeight * scale / 2.0,
+                                  m.dashWidth * scale * markScale,
+                                  m.dashHeight * scale);
+            const qreal dashRadius = qMin<qreal>(5.0, dashRect.height() / 2.0);
+            painter->setPen(Qt::NoPen);
+            painter->fillPath(smoothRoundedRectPath(dashRect, dashRadius, kSquircleSmoothing), mark);
+        } else {
+            const qreal dot = m.dot * scale * markScale;
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(mark);
+            painter->drawEllipse(center, dot / 2.0, dot / 2.0);
+        }
     }
 
     painter->restore();
@@ -397,14 +431,23 @@ QSize radioButtonSizeFromContents(const QStyleOption *option,
                                   const QWidget *widget,
                                   bool &handled)
 {
-    if (qstyleoption_cast<const QStyleOptionButton *>(option) == nullptr) {
+    const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
+    if (button == nullptr) {
         handled = false;
         return size;
     }
 
-    const ToggleMetrics &m = metricsFor(resolveTier(option, widget));
+    const ToggleTier tier = resolveTier(option, widget);
+    const ToggleMetrics &m = metricsFor(tier);
+
+    // Match the size hint to the font actually used for the label.
+    const QFontMetrics drawnMetrics(labelFont(widget, tier));
+    const QFontMetrics widgetMetrics(widget != nullptr ? widget->font() : QApplication::font());
+    const int textDelta = drawnMetrics.horizontalAdvance(button->text)
+        - widgetMetrics.horizontalAdvance(button->text);
+
     handled = true;
-    return QSize(m.indicator + m.gap + size.width(),
+    return QSize(m.indicator + m.gap + 2 * kOuterMargin + size.width() + qMax(0, textDelta),
                  qMax(m.indicator, size.height()) + 2 * m.verticalPad);
 }
 

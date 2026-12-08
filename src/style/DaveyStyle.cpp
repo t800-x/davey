@@ -14,14 +14,17 @@
 #include "style/controls/SpinBoxStyle.h"
 #include "style/controls/TabBarStyle.h"
 #include "style/controls/TextFieldStyle.h"
+#include "style/controls/ToggleAnimation.h"
 
 #include <QEvent>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QTextEdit>
@@ -116,6 +119,12 @@ void DaveyStyle::polish(QWidget *widget)
         }
     }
 
+    if (auto *checkBox = qobject_cast<QCheckBox *>(widget)) {
+        controls::polishToggleAnimation(checkBox, this);
+    } else if (auto *radioButton = qobject_cast<QRadioButton *>(widget)) {
+        controls::polishToggleAnimation(radioButton, this);
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::polishProgressBar(progressBar);
     }
@@ -167,6 +176,12 @@ void DaveyStyle::unpolish(QWidget *widget)
         if (controls::unpolishComboBox(comboBox, this)) {
             return;
         }
+    }
+
+    if (auto *checkBox = qobject_cast<QCheckBox *>(widget)) {
+        controls::unpolishToggleAnimation(checkBox);
+    } else if (auto *radioButton = qobject_cast<QRadioButton *>(widget)) {
+        controls::unpolishToggleAnimation(radioButton);
     }
 
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {

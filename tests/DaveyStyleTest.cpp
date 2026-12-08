@@ -1,4 +1,5 @@
 #include "style/DaveyStyle.h"
+#include "style/controls/ToggleAnimation.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -299,6 +300,28 @@ private Q_SLOTS:
         const QColor fill = activeImage.pixelColor(2, 8);
         QVERIFY(fill.alpha() > 200);
         QVERIFY(fill.blue() > fill.red());
+    }
+
+    void toggleAnimations()
+    {
+        davey::DaveyStyle style;
+        QCheckBox box(QStringLiteral("Animated"));
+        box.setStyle(&style);
+        box.show();
+        box.ensurePolished();
+
+        QCOMPARE(davey::controls::toggleAnimationProgress(&box), 0.0);
+        box.setChecked(true);
+        QTest::qWait(40);
+        const qreal mid = davey::controls::toggleAnimationProgress(&box);
+        QVERIFY(mid > 0.0);
+        QVERIFY(mid < 1.0);
+        QTest::qWait(300);
+        QCOMPARE(davey::controls::toggleAnimationProgress(&box), 1.0);
+
+        box.setChecked(false);
+        QTest::qWait(300);
+        QCOMPARE(davey::controls::toggleAnimationProgress(&box), 0.0);
     }
 
     void radioButtonMetricsRectsAndPainting()
