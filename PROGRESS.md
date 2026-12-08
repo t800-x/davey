@@ -296,9 +296,10 @@ inset / button bg radius / label):
   keyboard focus.
 - Dropdown: a `QMenu` built from the model (display text, icons, current index
   checked, disabled/separator items preserved) is shown below the combo.
-  Mouse presses on the combo and `F4` / `Alt+Down` / `Down` (non-editable) are
-  consumed in `DaveyStyle::eventFilter`; the triggered action sets the current
-  index. Editable combos keep their line edit behaviour.
+  Mouse presses on the combo and `F4` / `Alt+Down` are consumed in
+  `DaveyStyle::eventFilter`; the triggered action sets the current index.
+  Editable combos keep their line edit behaviour, and plain arrow keys still
+  navigate the closed combo as before.
 
 The design does not describe the popup; using the menu style keeps it
 consistent with the rest of the theme. `PM_ComboBoxFrameWidth = 1`.

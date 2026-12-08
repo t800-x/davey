@@ -538,8 +538,7 @@ bool handleComboBoxEvent(QComboBox *combo, QEvent *event)
     case QEvent::KeyPress: {
         const auto *key = static_cast<const QKeyEvent *>(event);
         const bool opens = key->key() == Qt::Key_F4
-            || (key->key() == Qt::Key_Down && (key->modifiers() & Qt::AltModifier))
-            || (key->key() == Qt::Key_Down && !combo->isEditable());
+            || (key->key() == Qt::Key_Down && (key->modifiers() & Qt::AltModifier));
         if (opens) {
             openComboBoxMenuLater(combo);
             return true;
