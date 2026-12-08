@@ -29,13 +29,12 @@ enum class SidebarTier {
 };
 
 // sidebars.md
-//   Small: row 24, label 11px Medium, leading icon 16x24
-//   Medium: row 32, label 13px Regular/Medium, leading icon 20x32
-//   Large: row 40, label 15px Regular/Medium, leading icon 24x40
-//   Item left padding 14; selection pill radius 8 at 11% overlay.
-// The row height is the base style's default (no inflation); the selection
-// pill is inset 3x2 and the trailing content padding matches the label's
-// vertical gap plus 1px.
+//   Small: row 24, label 11px, leading icon 14x24
+//   Medium: row 32, label 13px, leading icon 16x32
+//   Large: row 40, label 15px, leading icon 20x40
+//   Item left padding 16; selection pill radius 6 at 11% overlay, inset 4x2.
+// The row height is the base style's default; the trailing content padding
+// matches the label's vertical gap plus the pill inset difference.
 struct SidebarMetrics {
     int rowHeight;
     int fontPixelSize;
@@ -44,9 +43,9 @@ struct SidebarMetrics {
     int rightPadding;
 };
 
-constexpr SidebarMetrics kSmallSidebar {24, 11, 16, 14, 2};
-constexpr SidebarMetrics kMediumSidebar {32, 13, 20, 14, 2};
-constexpr SidebarMetrics kLargeSidebar {40, 15, 24, 14, 2};
+constexpr SidebarMetrics kSmallSidebar {24, 11, 14, 14, 2};
+constexpr SidebarMetrics kMediumSidebar {32, 13, 16, 16, 2};
+constexpr SidebarMetrics kLargeSidebar {40, 15, 20, 18, 2};
 
 const SidebarMetrics &metricsFor(SidebarTier tier)
 {
@@ -158,9 +157,6 @@ QFont itemFont(const QStyleOption *option, const SidebarMetrics &m)
         }
     }
     font.setPixelSize(m.fontPixelSize);
-    if (font.weight() < QFont::Medium) {
-        font.setWeight(QFont::Medium);
-    }
     return font;
 }
 
@@ -183,7 +179,7 @@ QRect itemContentRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
     const QFontMetrics fm(itemFont(item, m));
     const int verticalPad = qMax(0, (rect.height() - fm.height()) / 2);
     rect.setLeft(rect.left() + m.horizontalPadding);
-    rect.setRight(rect.right() - qMax(m.rightPadding, verticalPad + 1));
+    rect.setRight(rect.right() - qMax(m.rightPadding, verticalPad + 2));
     return rect;
 }
 
@@ -201,7 +197,7 @@ QRect textRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
 {
     QRect content = itemContentRect(item, m);
     if (item->features & QStyleOptionViewItem::HasDecoration) {
-        content.setLeft(content.left() + m.iconExtent + 6);
+        content.setLeft(content.left() + m.iconExtent + 8);
     }
     if (item->features & QStyleOptionViewItem::HasCheckIndicator) {
         content.setLeft(content.left() + 18);
@@ -280,14 +276,14 @@ QSize sidebarSizeFromContents(const QStyle *baseStyle,
     }
     rowHeight = qMax(rowHeight, m.iconExtent + 4);
 
-    // 1px extra keeps the visual gap equal on the right: the pill is inset
-    // 3px horizontally but only 2px vertically.
+    // 2px extra keeps the visual gap equal on the right: the pill is inset
+    // 4px horizontally but only 2px vertically.
     const int verticalPad = qMax(0, (rowHeight - fm.height()) / 2);
-    const int rightPad = qMax(m.rightPadding, verticalPad + 1);
+    const int rightPad = qMax(m.rightPadding, verticalPad + 2);
 
     int width = m.horizontalPadding + rightPad;
     if (item->features & QStyleOptionViewItem::HasDecoration) {
-        width += m.iconExtent + 6;
+        width += m.iconExtent + 8;
     }
     if (item->features & QStyleOptionViewItem::HasCheckIndicator) {
         width += 18;
@@ -358,7 +354,7 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
         alpha *= 0.5;
     }
 
-    const QRectF pillRect = QRectF(option->rect).adjusted(3.0, 2.0, -3.0, -2.0);
+    const QRectF pillRect = QRectF(option->rect).adjusted(4.0, 2.0, -4.0, -2.0);
     if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
         return;
     }
@@ -366,7 +362,7 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setPen(Qt::NoPen);
-    painter->fillPath(smoothRoundedRectPath(pillRect, 8.0, kSquircleSmoothing),
+    painter->fillPath(smoothRoundedRectPath(pillRect, 6.0, kSquircleSmoothing),
                       withAlpha(overlay, alpha));
     painter->restore();
 }

@@ -754,10 +754,10 @@ private Q_SLOTS:
 
         const QRect textRect = style.subElementRect(QStyle::SE_ItemViewItemText, &option, &host);
         QVERIFY(option.rect.contains(textRect));
-        QVERIFY(textRect.right() <= option.rect.right() - 5);
+        QVERIFY(textRect.right() <= option.rect.right() - 6);
         const QRect decorationRect =
             style.subElementRect(QStyle::SE_ItemViewItemDecoration, &option, &host);
-        QCOMPARE(decorationRect.size(), QSize(20, 20));
+        QCOMPARE(decorationRect.size(), QSize(16, 16));
 
         QPixmap canvas(option.rect.size());
         canvas.fill(Qt::transparent);
