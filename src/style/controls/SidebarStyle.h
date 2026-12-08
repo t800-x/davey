@@ -17,7 +17,8 @@ int sidebarPixelMetric(QStyle::PixelMetric metric,
 
 int sidebarStyleHint(QStyle::StyleHint hint, bool &handled);
 
-QSize sidebarSizeFromContents(QStyle::ContentsType type,
+QSize sidebarSizeFromContents(const QStyle *baseStyle,
+                              QStyle::ContentsType type,
                               const QStyleOption *option,
                               const QSize &size,
                               const QWidget *widget,

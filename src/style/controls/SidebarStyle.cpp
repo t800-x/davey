@@ -33,6 +33,9 @@ enum class SidebarTier {
 //   Medium: row 32, label 13px Regular/Medium, leading icon 20x32
 //   Large: row 40, label 15px Regular/Medium, leading icon 24x40
 //   Item left padding 14; selection pill radius 8 at 11% overlay.
+// The row height is no longer fixed: it is the base style's default item
+// height increased by 20% (the user's request), with the tier height as a
+// fallback. The trailing padding matches the label's vertical gap.
 struct SidebarMetrics {
     int rowHeight;
     int fontPixelSize;
@@ -175,8 +178,12 @@ QColor itemInk(const QStyleOption *option)
 QRect itemContentRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
 {
     QRect rect = item->rect;
+    // Match the label's vertical gap on the trailing side so the content is
+    // not flush against the selection pill.
+    const QFontMetrics fm(itemFont(item, m));
+    const int verticalPad = qMax(0, (rect.height() - fm.height()) / 2);
     rect.setLeft(rect.left() + m.horizontalPadding);
-    rect.setRight(rect.right() - m.rightPadding);
+    rect.setRight(rect.right() - qMax(m.rightPadding, verticalPad));
     return rect;
 }
 
@@ -240,7 +247,8 @@ int sidebarStyleHint(QStyle::StyleHint hint, bool &handled)
     }
 }
 
-QSize sidebarSizeFromContents(QStyle::ContentsType type,
+QSize sidebarSizeFromContents(const QStyle *baseStyle,
+                              QStyle::ContentsType type,
                               const QStyleOption *option,
                               const QSize &size,
                               const QWidget *widget,
@@ -260,7 +268,22 @@ QSize sidebarSizeFromContents(QStyle::ContentsType type,
     const SidebarMetrics &m = metricsFor(resolveTier(item, widget));
     const QFontMetrics fm(itemFont(item, m));
 
-    int width = m.horizontalPadding + m.rightPadding;
+    // The user asked for the default row height plus 20%: query the base
+    // style for what an item row would be and grow it.
+    int rowHeight = m.rowHeight;
+    if (baseStyle != nullptr) {
+        const int baseHeight =
+            baseStyle->sizeFromContents(QStyle::CT_ItemViewItem, item, size, widget).height();
+        if (baseHeight > 0) {
+            rowHeight = qRound(baseHeight * 1.2);
+        }
+    }
+    rowHeight = qMax(rowHeight, m.iconExtent + 4);
+
+    const int verticalPad = qMax(0, (rowHeight - fm.height()) / 2);
+    const int rightPad = qMax(m.rightPadding, verticalPad);
+
+    int width = m.horizontalPadding + rightPad;
     if (item->features & QStyleOptionViewItem::HasDecoration) {
         width += m.iconExtent + 6;
     }
@@ -272,7 +295,7 @@ QSize sidebarSizeFromContents(QStyle::ContentsType type,
     }
 
     handled = true;
-    return QSize(qMax(width, size.width()), qMax(m.rowHeight, size.height()));
+    return QSize(qMax(width, size.width()), qMax(rowHeight, size.height()));
 }
 
 QRect sidebarSubElementRect(QStyle::SubElement element,

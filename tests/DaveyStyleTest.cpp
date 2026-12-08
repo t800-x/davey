@@ -749,10 +749,12 @@ private Q_SLOTS:
         option.state |= QStyle::State_Enabled;
 
         const QSize size = style.sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(40, 16), &host);
-        QCOMPARE(size.height(), 32);
+        // Breeze's default item row is 25px; the style grows it by 20%.
+        QCOMPARE(size.height(), 30);
 
         const QRect textRect = style.subElementRect(QStyle::SE_ItemViewItemText, &option, &host);
         QVERIFY(option.rect.contains(textRect));
+        QVERIFY(textRect.right() <= option.rect.right() - 6);
         const QRect decorationRect =
             style.subElementRect(QStyle::SE_ItemViewItemDecoration, &option, &host);
         QCOMPARE(decorationRect.size(), QSize(20, 20));

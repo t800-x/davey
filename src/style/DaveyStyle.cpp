@@ -444,7 +444,8 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
 
     {
         bool handled = false;
-        const QSize result = controls::sidebarSizeFromContents(type, option, size, widget, handled);
+        const QSize result = controls::sidebarSizeFromContents(
+            baseStyle(), type, option, size, widget, handled);
         if (handled) {
             return result;
         }
