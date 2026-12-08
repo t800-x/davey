@@ -435,6 +435,44 @@ private Q_SLOTS:
         QCOMPARE(vHandle.size(), QSize(16, 20));
     }
 
+    void circularSliderDial()
+    {
+        davey::DaveyStyle style;
+        QSlider slider(Qt::Horizontal);
+        slider.setStyle(&style);
+        slider.setRange(0, 100);
+        slider.setProperty("circular", true);
+        slider.resize(36, 36);
+        slider.show();
+        slider.ensurePolished();
+
+        // Top of the dial is the middle of the 270 degree sweep.
+        QTest::mouseClick(&slider, Qt::LeftButton, {}, QPoint(18, 1));
+        QCOMPARE(slider.value(), 50);
+
+        // Right side is near the end of the sweep.
+        QTest::mouseClick(&slider, Qt::LeftButton, {}, QPoint(35, 18));
+        QCOMPARE(slider.value(), 83);
+
+        QStyleOptionSlider option;
+        option.initFrom(&slider);
+        option.orientation = Qt::Horizontal;
+        option.minimum = 0;
+        option.maximum = 100;
+        option.sliderValue = slider.value();
+        option.sliderPosition = slider.value();
+        option.subControls = QStyle::SC_All;
+
+        QPixmap canvas(slider.size());
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        style.drawComplexControl(QStyle::CC_Slider, &option, &painter, &slider);
+        painter.end();
+        const QImage image = canvas.toImage();
+        QVERIFY(qAlpha(image.pixel(18, 18)) > 0);
+        QCOMPARE(qAlpha(image.pixel(0, 0)), 0);
+    }
+
     void progressBarMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;

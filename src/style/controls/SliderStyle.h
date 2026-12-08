@@ -4,12 +4,18 @@
 #include <QSize>
 #include <QStyle>
 
+class QEvent;
 class QPainter;
+class QSlider;
 class QStyleOption;
 class QStyleOptionComplex;
 class QWidget;
 
 namespace davey::controls {
+
+bool polishSlider(QSlider *slider, QStyle *style);
+bool unpolishSlider(QSlider *slider, QStyle *style);
+bool handleSliderEvent(QSlider *slider, QEvent *event);
 
 int sliderPixelMetric(QStyle::PixelMetric metric,
                       const QStyleOption *option,

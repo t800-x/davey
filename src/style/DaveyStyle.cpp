@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
+#include <QSlider>
 #include <QStyleFactory>
 #include <QTextEdit>
 #include <QToolButton>
@@ -125,6 +126,10 @@ void DaveyStyle::polish(QWidget *widget)
         controls::polishToggleAnimation(radioButton, this);
     }
 
+    if (auto *slider = qobject_cast<QSlider *>(widget)) {
+        controls::polishSlider(slider, this);
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::polishProgressBar(progressBar);
     }
@@ -184,6 +189,10 @@ void DaveyStyle::unpolish(QWidget *widget)
         controls::unpolishToggleAnimation(radioButton);
     }
 
+    if (auto *slider = qobject_cast<QSlider *>(widget)) {
+        controls::unpolishSlider(slider, this);
+    }
+
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::unpolishProgressBar(progressBar);
     }
@@ -209,6 +218,10 @@ bool DaveyStyle::eventFilter(QObject *watched, QEvent *event)
         }
     } else if (auto *comboBox = qobject_cast<QComboBox *>(watched)) {
         if (controls::handleComboBoxEvent(comboBox, event)) {
+            return true;
+        }
+    } else if (auto *slider = qobject_cast<QSlider *>(watched)) {
+        if (controls::handleSliderEvent(slider, event)) {
             return true;
         }
     }

@@ -2,9 +2,12 @@
 #include "style/StyleHelpers.h"
 
 #include <QApplication>
+#include <QEvent>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
+#include <QSlider>
 #include <QStyleOptionSlider>
 #include <QVariant>
 #include <QWidget>
@@ -186,6 +189,135 @@ bool isCenterBiased(const QWidget *widget)
     }
     const QString sliderStyle = widget->property("sliderStyle").toString().trimmed().toLower();
     return sliderStyle == QLatin1String("center") || sliderStyle == QLatin1String("center-biased");
+}
+
+bool isCircularSlider(const QWidget *widget)
+{
+    if (widget == nullptr) {
+        return false;
+    }
+    if (widget->property("circular").toBool() || widget->property("daveyCircular").toBool()) {
+        return true;
+    }
+    const QString sliderStyle = widget->property("sliderStyle").toString().trimmed().toLower();
+    return sliderStyle == QLatin1String("circular") || sliderStyle == QLatin1String("dial");
+}
+
+// The dial sweeps 270 degrees clockwise, starting at the lower left and
+// ending at the lower right, like a volume knob.
+constexpr qreal kDialStartDegrees = 135.0;
+constexpr qreal kDialSweepDegrees = 270.0;
+
+qreal dialFraction(const QStyleOptionSlider *slider)
+{
+    const int span = slider->maximum - slider->minimum;
+    if (span <= 0) {
+        return 0.0;
+    }
+    return qBound(0.0, (slider->sliderPosition - slider->minimum) / static_cast<qreal>(span), 1.0);
+}
+
+int dialValueFromPosition(const QSlider *slider, const QPoint &pos, const QRect &rect)
+{
+    const QPointF center = QRectF(rect).center();
+    const QPointF delta = QPointF(pos) - center;
+    qreal angle = qRadiansToDegrees(qAtan2(delta.y(), delta.x()));
+    if (angle < 0.0) {
+        angle += 360.0;
+    }
+
+    const qreal deadZoneEnd = kDialStartDegrees + kDialSweepDegrees - 360.0;
+    qreal fraction = 0.0;
+    if (angle >= kDialStartDegrees || angle <= deadZoneEnd) {
+        const qreal swept = angle >= kDialStartDegrees
+            ? angle - kDialStartDegrees
+            : angle + 360.0 - kDialStartDegrees;
+        fraction = swept / kDialSweepDegrees;
+    } else {
+        // In the gap at the bottom, snap to the nearest end.
+        fraction = angle < (kDialStartDegrees + deadZoneEnd) / 2.0 ? 1.0 : 0.0;
+    }
+    fraction = qBound(0.0, fraction, 1.0);
+    return slider->minimum()
+        + qRound(fraction * (slider->maximum() - slider->minimum()));
+}
+
+QColor dialFill(const QStyleOptionSlider *slider, bool overGlass, bool pressed)
+{
+    const bool dark = isDarkPalette(slider->palette);
+    const bool enabled = (slider->state & QStyle::State_Enabled) != 0;
+    const QColor overlay = overlayColor(slider->palette);
+
+    if (!enabled) {
+        if (overGlass) {
+            return compositeOver(withAlpha(overlay, 0.06), withAlpha(overlay, 0.03));
+        }
+        return withAlpha(overlay, 0.04);
+    }
+    if (pressed) {
+        if (overGlass) {
+            return compositeOver(withAlpha(overlay, 0.12), withAlpha(overlay, 0.13));
+        }
+        return withAlpha(overlay, 0.16);
+    }
+    if (overGlass) {
+        return dark ? compositeOver(withAlpha(overlay, 0.12), withAlpha(overlay, 0.05))
+                    : compositeOver(withAlpha(overlay, 0.12), withAlpha(overlay, 0.07));
+    }
+    return withAlpha(overlay, dark ? 0.07 : 0.08);
+}
+
+void drawCircularSlider(const QStyleOptionSlider *slider, QPainter *painter, const QWidget *widget)
+{
+    const QRectF bounds(slider->rect);
+    const qreal side = qMin(bounds.width(), bounds.height());
+    if (side <= 2.0) {
+        return;
+    }
+
+    const QRectF dial(bounds.center().x() - side / 2.0,
+                      bounds.center().y() - side / 2.0,
+                      side,
+                      side);
+    const qreal radius = side / 2.0;
+    const bool enabled = (slider->state & QStyle::State_Enabled) != 0;
+    const auto *qslider = qobject_cast<const QSlider *>(widget);
+    const bool pressed = enabled
+        && ((slider->state & QStyle::State_Sunken) != 0
+            || (qslider != nullptr && qslider->isSliderDown()));
+    const bool overGlass = isOverGlassSurface(widget);
+    const QColor overlay = overlayColor(slider->palette);
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(dialFill(slider, overGlass, pressed));
+    painter->drawEllipse(dial);
+
+    if ((slider->state & QStyle::State_HasFocus)
+        && (slider->state & QStyle::State_KeyboardFocusChange)) {
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(withAlpha(accentColor(slider->palette), 0.75), 1.5));
+        painter->drawEllipse(dial.adjusted(-1.5, -1.5, 1.5, 1.5));
+        painter->setPen(Qt::NoPen);
+    }
+
+    const qreal grabberLength = qBound<qreal>(4.0, side * 0.20, 7.0);
+    const qreal grabberWidth = qMin<qreal>(2.0, qMax<qreal>(1.0, side * 0.08));
+    const qreal angle = kDialStartDegrees + kDialSweepDegrees * dialFraction(slider);
+    const qreal radians = qDegreesToRadians(angle);
+    const QPointF direction(qCos(radians), qSin(radians));
+    const QPointF grabberCenter = dial.center() + direction * (radius - grabberLength / 2.0 - 1.0);
+
+    painter->translate(grabberCenter);
+    painter->rotate(angle);
+    painter->setBrush(withAlpha(overlay, enabled ? 0.7 : 0.22));
+    painter->drawPath(smoothRoundedRectPath(
+        QRectF(-grabberLength / 2.0, -grabberWidth / 2.0, grabberLength, grabberWidth),
+        grabberWidth / 2.0,
+        kSquircleSmoothing));
+
+    painter->restore();
 }
 
 qreal knobWidthFor(const QStyleOptionSlider *slider, const SliderMetrics &m)
@@ -388,6 +520,12 @@ void drawSlider(const QStyle *style,
 
     const SliderTier tier = resolveTier(slider, widget);
     const SliderMetrics &m = metricsFor(tier);
+
+    if (isCircularSlider(widget)) {
+        drawCircularSlider(slider, painter, widget);
+        return;
+    }
+
     const bool overGlass = isOverGlassSurface(widget);
     const bool centerBiased = isCenterBiased(widget);
     const bool horizontal = slider->orientation == Qt::Horizontal;
@@ -516,6 +654,22 @@ void drawSlider(const QStyle *style,
         const qreal w = horizontal ? pressedW : pressedH;
         const qreal h = horizontal ? pressedH : pressedW;
         knobRect = QRectF(handle.center().x() - w / 2.0, handle.center().y() - h / 2.0, w, h);
+
+        // Keep the expanded knob inside the widget: at the ends it would
+        // otherwise be clipped into a square corner.
+        const QRectF widgetBounds(slider->rect);
+        if (knobRect.left() < widgetBounds.left()) {
+            knobRect.moveLeft(widgetBounds.left());
+        }
+        if (knobRect.top() < widgetBounds.top()) {
+            knobRect.moveTop(widgetBounds.top());
+        }
+        if (knobRect.right() > widgetBounds.right()) {
+            knobRect.moveRight(widgetBounds.right());
+        }
+        if (knobRect.bottom() > widgetBounds.bottom()) {
+            knobRect.moveBottom(widgetBounds.bottom());
+        }
     }
     const qreal knobRadius = qMin(knobRect.width(), knobRect.height()) / 2.0;
 
@@ -542,6 +696,72 @@ void drawSlider(const QStyle *style,
     }
 
     painter->restore();
+}
+
+bool polishSlider(QSlider *slider, QStyle *style)
+{
+    if (slider == nullptr || style == nullptr) {
+        return false;
+    }
+    slider->removeEventFilter(style);
+    slider->installEventFilter(style);
+    return true;
+}
+
+bool unpolishSlider(QSlider *slider, QStyle *style)
+{
+    if (slider == nullptr) {
+        return false;
+    }
+    if (style != nullptr) {
+        slider->removeEventFilter(style);
+    }
+    return true;
+}
+
+bool handleSliderEvent(QSlider *slider, QEvent *event)
+{
+    if (slider == nullptr || event == nullptr || !isCircularSlider(slider) || !slider->isEnabled()) {
+        return false;
+    }
+
+    switch (event->type()) {
+    case QEvent::MouseButtonPress: {
+        const auto *mouse = static_cast<const QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            return false;
+        }
+        if (slider->focusPolicy() != Qt::NoFocus) {
+            slider->setFocus(Qt::MouseFocusReason);
+        }
+        slider->setSliderDown(true);
+        slider->setValue(dialValueFromPosition(slider, mouse->position().toPoint(), slider->rect()));
+        return true;
+    }
+
+    case QEvent::MouseMove: {
+        const auto *mouse = static_cast<const QMouseEvent *>(event);
+        if (!(mouse->buttons() & Qt::LeftButton) || !slider->isSliderDown()) {
+            return false;
+        }
+        slider->setValue(dialValueFromPosition(slider, mouse->position().toPoint(), slider->rect()));
+        return true;
+    }
+
+    case QEvent::MouseButtonRelease: {
+        const auto *mouse = static_cast<const QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            return false;
+        }
+        slider->setSliderDown(false);
+        return true;
+    }
+
+    default:
+        break;
+    }
+
+    return false;
 }
 
 } // namespace davey::controls
