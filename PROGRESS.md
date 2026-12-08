@@ -438,17 +438,14 @@ Per-tier row metrics:
 
 | tier | row | label | leading icon | left pad |
 | --- | --- | --- | --- | --- |
-| Small | 24 | 11px | 14 | 20 |
-| Medium | 32 | 13px | 16 | 22 |
-| Large | 40 | 15px | 20 | 24 |
+| Small | 24 | 11px | 16 | 14 |
+| Medium | 32 | 13px | 20 | 14 |
+| Large | 40 | 15px | 24 | 14 |
 
 - Row height: the base style's default `CT_ItemViewItem` height (Breeze:
-  25px), with a floor of `iconExtent + 4`. No inflation.
-- Selection pill: inset 12px horizontally / 2px vertically, radius 6.
-- Trailing padding: the label's vertical gap plus 10px (the pill's horizontal
-  inset is 10px larger than its vertical one), minimum 2px.
-- Label font keeps the widget's weight (the reference is regular); only the
-  pixel size is set per tier.
+  25px), with a floor of `iconExtent + 4`. The tier row above is a fallback
+  when no base style is available.
+- Selection pill: inset 2px horizontally / 1px vertically, radius 6.
 - Selection: `rgba(255,255,255,0.11)` dark / `rgba(0,0,0,0.11)` light,
   radius 8, inset 2px horizontally. Hover is the same overlay at `6%`
   (not specified in the reference). Disabled selection is halved.

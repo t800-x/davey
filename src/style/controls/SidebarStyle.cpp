@@ -29,12 +29,11 @@ enum class SidebarTier {
 };
 
 // sidebars.md
-//   Small: row 24, label 11px, leading icon 14x24
-//   Medium: row 32, label 13px, leading icon 16x32
-//   Large: row 40, label 15px, leading icon 20x40
-//   Item left padding 22; selection pill radius 6 at 11% overlay, inset 12x2.
-// The row height is the base style's default; the trailing content padding
-// matches the label's vertical gap plus the pill inset difference.
+//   Small: label 11px, leading icon 16
+//   Medium: label 13px, leading icon 20
+//   Large: label 15px, leading icon 24
+//   Item left padding 14; selection pill radius 6 at 11% overlay, inset 2x1.
+// The row height is the base style's default item height.
 struct SidebarMetrics {
     int rowHeight;
     int fontPixelSize;
@@ -43,13 +42,13 @@ struct SidebarMetrics {
     int rightPadding;
 };
 
-constexpr SidebarMetrics kSmallSidebar {24, 11, 14, 20, 2};
-constexpr SidebarMetrics kMediumSidebar {32, 13, 16, 22, 2};
-constexpr SidebarMetrics kLargeSidebar {40, 15, 20, 24, 2};
+constexpr SidebarMetrics kSmallSidebar {24, 11, 16, 14, 2};
+constexpr SidebarMetrics kMediumSidebar {32, 13, 20, 14, 2};
+constexpr SidebarMetrics kLargeSidebar {40, 15, 24, 14, 2};
 
 // Selection pill inset from the item rect.
-constexpr int kPillInsetX = 12;
-constexpr int kPillInsetY = 2;
+constexpr int kPillInsetX = 2;
+constexpr int kPillInsetY = 1;
 
 const SidebarMetrics &metricsFor(SidebarTier tier)
 {
@@ -161,6 +160,9 @@ QFont itemFont(const QStyleOption *option, const SidebarMetrics &m)
         }
     }
     font.setPixelSize(m.fontPixelSize);
+    if (font.weight() < QFont::Medium) {
+        font.setWeight(QFont::Medium);
+    }
     return font;
 }
 
@@ -178,13 +180,8 @@ QColor itemInk(const QStyleOption *option)
 QRect itemContentRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
 {
     QRect rect = item->rect;
-    // Match the pill's vertical inset on the trailing side so the content is
-    // not flush against the selection pill.
-    const QFontMetrics fm(itemFont(item, m));
-    const int verticalPad = qMax(0, (rect.height() - fm.height()) / 2);
     rect.setLeft(rect.left() + m.horizontalPadding);
-    rect.setRight(rect.right()
-                  - qMax(m.rightPadding, verticalPad + (kPillInsetX - kPillInsetY)));
+    rect.setRight(rect.right() - m.rightPadding);
     return rect;
 }
 
@@ -202,7 +199,7 @@ QRect textRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
 {
     QRect content = itemContentRect(item, m);
     if (item->features & QStyleOptionViewItem::HasDecoration) {
-        content.setLeft(content.left() + m.iconExtent + 8);
+        content.setLeft(content.left() + m.iconExtent + 6);
     }
     if (item->features & QStyleOptionViewItem::HasCheckIndicator) {
         content.setLeft(content.left() + 18);
@@ -281,14 +278,9 @@ QSize sidebarSizeFromContents(const QStyle *baseStyle,
     }
     rowHeight = qMax(rowHeight, m.iconExtent + 4);
 
-    // The extra keeps the visual gap equal on the right: the pill is inset
-    // kPillInsetX horizontally but only kPillInsetY vertically.
-    const int verticalPad = qMax(0, (rowHeight - fm.height()) / 2);
-    const int rightPad = qMax(m.rightPadding, verticalPad + (kPillInsetX - kPillInsetY));
-
-    int width = m.horizontalPadding + rightPad;
+    int width = m.horizontalPadding + m.rightPadding;
     if (item->features & QStyleOptionViewItem::HasDecoration) {
-        width += m.iconExtent + 8;
+        width += m.iconExtent + 6;
     }
     if (item->features & QStyleOptionViewItem::HasCheckIndicator) {
         width += 18;
@@ -360,8 +352,7 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
     }
 
     const QRectF pillRect = QRectF(option->rect).adjusted(
-        kPillInsetX, kPillInsetY, -kPillInsetX, -kPillInsetY);
-    if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
+        kPillInsetX, kPillInsetY, -kPillInsetX, -kPillInsetY);    if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
         return;
     }
 
