@@ -325,7 +325,9 @@ QSize tabBarSizeFromContents(QStyle::ContentsType type,
     contentW += buttonSpace(tab);
 
     handled = true;
-    return QSize(qMax(m.minWidth, contentW + 2 * m.horizontalPad),
+    // A few pixels of slack keep borderline labels from eliding when the tab
+    // rect ends up exactly at the size hint (rounding, different metrics).
+    return QSize(qMax(m.minWidth, contentW + 2 * m.horizontalPad + 4),
                  qMax(m.height, contentH + 4));
 }
 

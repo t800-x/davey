@@ -192,10 +192,13 @@ as in the reference: `8×16` / `10×18` idle and `10×20` / `13×23` pressed.
   darkened by `8%`), from the track start (or the midpoint for
   center-biased sliders) to the knob center, minimum 1px as in the reference.
 - Knob: white pill, `(0,0.5) b=6 rgba(0,0,0,0.12)` shadow approximated with
-  layered capsules. Pressed knob expands to the reference size and gets the
-  `2px #D9D9D9` rim. The handle rect itself stays at the idle size so Qt's
-  hit-testing and dragging remain stable; the expanded knob is clamped to the
-  widget rect so it is never clipped into a square at either end.
+  layered capsules in `QPalette::Shadow` (it used the window text ink before,
+  which glowed white in dark themes). Pressed knob expands to the reference
+  size and gets the `2px #D9D9D9` rim. The handle rect itself stays at the idle
+  size so Qt's hit-testing and dragging remain stable; the expanded knob is
+  clamped to the widget rect so it is never clipped into a square at either
+  end. The whole slider is repainted on value/press/release because the knob
+  and shadow extend past the handle rect that Qt invalidates.
 - Circular dial: a `QSlider` variant through the `circular` / `daveyCircular`
   property (or `sliderStyle="circular|dial"`). The disc fills the square of the
   widget with the reference idle/pressed/disabled alphas (over-glass variants
@@ -377,7 +380,8 @@ Per-tier metrics (height / radius / minimum segment width / text padding):
 - Close buttons: `SE_TabBarTabLeft/RightButton` allocate the space (right
   button on the right in LTR, mirrored in RTL), the text rect (and
   `CT_TabBarTab` width) subtracts it, and `PE_IndicatorTabClose` is drawn as a
-  rounded `x` glyph (subtle hover disc).
+  rounded `x` glyph (subtle hover disc). `CT_TabBarTab` adds 4px of slack so a
+  label at the exact size hint is not elided by rounding.
 - `PM_TabBarTabHSpace/VSpace/Overlap/BaseHeight/BaseOverlap` are 0 because
   `CT_TabBarTab` is fully computed by the module; `PE_FrameTabBarBase` draws
   nothing.

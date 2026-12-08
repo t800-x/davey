@@ -677,7 +677,8 @@ void drawSlider(const QStyle *style,
     const qreal knobRadius = qMin(knobRect.width(), knobRect.height()) / 2.0;
 
     const QColor overlay = overlayColor(slider->palette);
-    drawSoftKnobShadow(painter, knobRect, knobRadius, overlay);
+    drawSoftKnobShadow(painter, knobRect, knobRadius,
+                       systemColor(slider->palette, QPalette::Shadow));
     painter->setBrush(ink.knob);
     painter->setPen(Qt::NoPen);
     painter->drawPath(smoothRoundedRectPath(knobRect, knobRadius, kSquircleSmoothing));
@@ -708,6 +709,17 @@ bool polishSlider(QSlider *slider, QStyle *style)
     }
     slider->removeEventFilter(style);
     slider->installEventFilter(style);
+
+    // The knob, its shadow and the pressed state can extend past the handle
+    // rect that Qt invalidates, which left stale pixels behind while
+    // dragging/releasing. Repaint the whole slider whenever its state moves.
+    if (!slider->property("daveySliderRepaintHooked").toBool()) {
+        slider->setProperty("daveySliderRepaintHooked", true);
+        const auto repaint = [slider]() { slider->update(); };
+        QObject::connect(slider, &QSlider::valueChanged, slider, repaint);
+        QObject::connect(slider, &QSlider::sliderPressed, slider, repaint);
+        QObject::connect(slider, &QSlider::sliderReleased, slider, repaint);
+    }
     return true;
 }
 
@@ -724,7 +736,25 @@ bool unpolishSlider(QSlider *slider, QStyle *style)
 
 bool handleSliderEvent(QSlider *slider, QEvent *event)
 {
-    if (slider == nullptr || event == nullptr || !isCircularSlider(slider) || !slider->isEnabled()) {
+    if (slider == nullptr || event == nullptr) {
+        return false;
+    }
+
+    if (!isCircularSlider(slider)) {
+        switch (event->type()) {
+        case QEvent::FocusIn:
+        case QEvent::FocusOut:
+        case QEvent::Enter:
+        case QEvent::Leave:
+            slider->update();
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
+    if (!slider->isEnabled()) {
         return false;
     }
 
