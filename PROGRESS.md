@@ -442,13 +442,11 @@ Per-tier row metrics:
 | Medium | 32 | 13px | 20 | 14 |
 | Large | 40 | 15px | 24 | 14 |
 
-- Row height: the base style's default `CT_ItemViewItem` height increased by
-  `20%` (the tier row above is only a fallback when no base style is
-  available), with a floor of `iconExtent + 4`. With Breeze's 25px default
-  that is a 30px row.
-- Trailing padding: equal to the label's vertical gap
-  (`(rowHeight - fontHeight) / 2`, minimum 2px), so the content is visually
-  balanced on the right like it is on top and bottom.
+- Row height: the base style's default `CT_ItemViewItem` height (Breeze:
+  25px), with a floor of `iconExtent + 4`. No inflation.
+- Selection pill: inset 3px horizontally / 2px vertically, radius 8.
+- Trailing padding: the label's vertical gap plus 1px (the pill's horizontal
+  inset is 1px larger than its vertical one), minimum 2px.
 - Selection: `rgba(255,255,255,0.11)` dark / `rgba(0,0,0,0.11)` light,
   radius 8, inset 2px horizontally. Hover is the same overlay at `6%`
   (not specified in the reference). Disabled selection is halved.
