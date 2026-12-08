@@ -122,12 +122,18 @@ bool drawBranchIndicator(const QStyleOption *option,
     }
 
     const bool open = (option->state & QStyle::State_Open) != 0;
-    const qreal stroke = option->rect.height() <= 12 ? 1.2 : 1.5;
-    drawChevron(painter,
-                QRectF(option->rect),
-                open ? Qt::DownArrow : Qt::RightArrow,
-                disclosureInk(option),
-                stroke);
+    const bool ltr = option->direction == Qt::LeftToRight;
+    const QRect &branch = option->rect;
+
+    // The branch rect is the whole indentation cell; put the chevron in a
+    // square against the item text (trailing edge in LTR, leading in RTL).
+    const int side = qMin(qMin(branch.width(), branch.height()), 16);
+    const int x = ltr ? (branch.right() - side + 1) : branch.left();
+    const QRect glyphRect(x, branch.top() + (branch.height() - side) / 2, side, side);
+
+    const qreal stroke = glyphRect.height() <= 12 ? 1.2 : 1.5;
+    const Qt::ArrowType arrow = open ? Qt::DownArrow : (ltr ? Qt::RightArrow : Qt::LeftArrow);
+    drawChevron(painter, QRectF(glyphRect), arrow, disclosureInk(option), stroke);
     return true;
 }
 

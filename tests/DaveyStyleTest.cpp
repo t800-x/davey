@@ -476,7 +476,7 @@ private Q_SLOTS:
     void progressBarMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;
-        QCOMPARE(style.pixelMetric(QStyle::PM_ProgressBarChunkWidth), 10);
+        QCOMPARE(style.pixelMetric(QStyle::PM_ProgressBarChunkWidth), 6);
 
         QProgressBar bar;
         bar.setStyle(&style);
@@ -494,7 +494,7 @@ private Q_SLOTS:
         option.textVisible = true;
 
         QCOMPARE(style.sizeFromContents(QStyle::CT_ProgressBar, &option, QSize(100, 20), &bar),
-                 QSize(140, 10));
+                 QSize(140, 6));
 
         const QRect groove =
             style.subElementRect(QStyle::SE_ProgressBarGroove, &option, &bar);

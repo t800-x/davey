@@ -41,4 +41,8 @@ void drawTabBarTabLabel(const QStyle *style,
                         QPainter *painter,
                         const QWidget *widget);
 
+void drawTabBarCloseButton(const QStyleOption *option,
+                           QPainter *painter,
+                           const QWidget *widget);
+
 } // namespace davey::controls

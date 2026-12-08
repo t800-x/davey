@@ -41,7 +41,8 @@ enum class ProgressTier {
 };
 
 // progress-indicators.md
-//   Linear: 6px thick for Mn/Sm, 10px for Rg/Lg/XL.
+//   Linear: 6px thick for Mn/Sm, 10px for Rg/Lg/XL. The 10px track read as
+//   too heavy in practice, so every tier now uses the 6px thickness.
 //   Circular: 16x16 for Sm, 32x32 for Rg (5px ring thickness).
 struct ProgressMetrics {
     int linearThickness;
@@ -51,9 +52,9 @@ struct ProgressMetrics {
 
 constexpr ProgressMetrics kMiniProgress {6, 16, 10};
 constexpr ProgressMetrics kSmallProgress {6, 16, 11};
-constexpr ProgressMetrics kRegularProgress {10, 32, 13};
-constexpr ProgressMetrics kLargeProgress {10, 32, 13};
-constexpr ProgressMetrics kExtraLargeProgress {10, 32, 13};
+constexpr ProgressMetrics kRegularProgress {6, 32, 13};
+constexpr ProgressMetrics kLargeProgress {6, 32, 13};
+constexpr ProgressMetrics kExtraLargeProgress {6, 32, 13};
 
 const ProgressMetrics &metricsFor(ProgressTier tier)
 {
@@ -511,8 +512,13 @@ void drawProgressBarContents(const QStyleOption *option, QPainter *painter, cons
         gradient.setColorAt(0.0, withAlpha(fill, 0.0));
         gradient.setColorAt(1.0, fill);
 
+        // Clip to the track so the moving segment keeps the track's rounded
+        // ends instead of being cut square at the widget edges.
+        painter->save();
+        painter->setClipPath(smoothRoundedRectPath(rect, radius, kSquircleSmoothing));
         painter->setBrush(gradient);
         painter->drawPath(smoothRoundedRectPath(segmentRect, radius, kSquircleSmoothing));
+        painter->restore();
         painter->restore();
         return;
     }

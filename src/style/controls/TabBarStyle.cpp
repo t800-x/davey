@@ -247,6 +247,28 @@ bool isHorizontal(const QStyleOptionTab *tab)
         || tab->shape == QTabBar::TriangularSouth;
 }
 
+bool hasLeftButton(const QStyleOptionTab *tab)
+{
+    return !tab->leftButtonSize.isEmpty();
+}
+
+bool hasRightButton(const QStyleOptionTab *tab)
+{
+    return !tab->rightButtonSize.isEmpty();
+}
+
+int buttonSpace(const QStyleOptionTab *tab)
+{
+    int space = 0;
+    if (hasLeftButton(tab)) {
+        space += tab->leftButtonSize.width() + 4;
+    }
+    if (hasRightButton(tab)) {
+        space += tab->rightButtonSize.width() + 4;
+    }
+    return space;
+}
+
 } // namespace
 
 int tabBarPixelMetric(QStyle::PixelMetric metric,
@@ -300,6 +322,7 @@ QSize tabBarSizeFromContents(QStyle::ContentsType type,
         contentW += iconSize.width() + (tab->text.isEmpty() ? 0 : 4);
         contentH = qMax(contentH, iconSize.height());
     }
+    contentW += buttonSpace(tab);
 
     handled = true;
     return QSize(qMax(m.minWidth, contentW + 2 * m.horizontalPad),
@@ -329,6 +352,21 @@ QRect tabBarSubElementRect(QStyle::SubElement element,
                 textRect.setRight(textRect.right() - iconSize.width() - 4);
             } else {
                 textRect.setLeft(textRect.left() + iconSize.width() + 4);
+            }
+        }
+        const bool ltr = tab->direction == Qt::LeftToRight;
+        if (hasLeftButton(tab)) {
+            if (ltr) {
+                textRect.setLeft(textRect.left() + tab->leftButtonSize.width() + 4);
+            } else {
+                textRect.setRight(textRect.right() - tab->leftButtonSize.width() - 4);
+            }
+        }
+        if (hasRightButton(tab)) {
+            if (ltr) {
+                textRect.setRight(textRect.right() - tab->rightButtonSize.width() - 4);
+            } else {
+                textRect.setLeft(textRect.left() + tab->rightButtonSize.width() + 4);
             }
         }
         return textRect;
@@ -450,6 +488,22 @@ void drawTabBarTabLabel(const QStyle *style,
     const QColor ink = labelInk(tab, onAccent, overGlass);
 
     QRect textRect = tab->rect.adjusted(m.horizontalPad, 0, -m.horizontalPad, 0);
+    const bool ltr = tab->direction == Qt::LeftToRight;
+    if (hasLeftButton(tab)) {
+        if (ltr) {
+            textRect.setLeft(textRect.left() + tab->leftButtonSize.width() + 4);
+        } else {
+            textRect.setRight(textRect.right() - tab->leftButtonSize.width() - 4);
+        }
+    }
+    if (hasRightButton(tab)) {
+        if (ltr) {
+            textRect.setRight(textRect.right() - tab->rightButtonSize.width() - 4);
+        } else {
+            textRect.setLeft(textRect.left() + tab->rightButtonSize.width() + 4);
+        }
+    }
+
     int flags = Qt::AlignCenter | Qt::TextShowMnemonic;
     if (style != nullptr && !style->styleHint(QStyle::SH_UnderlineShortcut, tab, widget)) {
         flags |= Qt::TextHideMnemonic;
@@ -462,13 +516,22 @@ void drawTabBarTabLabel(const QStyle *style,
 
     if (!tab->icon.isNull()) {
         const QSize iconSize = tab->iconSize.isValid() ? tab->iconSize : QSize(16, 16);
-        const QRect iconRect(textRect.left(),
+        QRect iconRect;
+        if (ltr) {
+            iconRect = QRect(textRect.left(),
                              textRect.top() + (textRect.height() - iconSize.height()) / 2,
                              iconSize.width(),
                              iconSize.height());
+            textRect.setLeft(iconRect.right() + 4);
+        } else {
+            iconRect = QRect(textRect.right() - iconSize.width() + 1,
+                             textRect.top() + (textRect.height() - iconSize.height()) / 2,
+                             iconSize.width(),
+                             iconSize.height());
+            textRect.setRight(iconRect.left() - 4);
+        }
         const QIcon::Mode mode = enabled ? QIcon::Normal : QIcon::Disabled;
         tab->icon.paint(painter, iconRect, Qt::AlignCenter, mode);
-        textRect.setLeft(iconRect.right() + 4);
     }
 
     if (!tab->text.isEmpty() && textRect.width() > 0) {
@@ -476,6 +539,39 @@ void drawTabBarTabLabel(const QStyle *style,
         painter->drawText(textRect, flags, text);
     }
 
+    painter->restore();
+}
+
+void drawTabBarCloseButton(const QStyleOption *option, QPainter *painter, const QWidget *widget)
+{
+    Q_UNUSED(widget);
+    if (option == nullptr || painter == nullptr || option->rect.isEmpty()) {
+        return;
+    }
+
+    const bool enabled = (option->state & QStyle::State_Enabled) != 0;
+    const bool hovered = (option->state & QStyle::State_MouseOver) != 0;
+    const QColor ink = withAlpha(style::systemColor(option->palette, QPalette::WindowText),
+                                enabled ? (hovered ? 0.9 : 0.65) : 0.25);
+
+    const QRectF rect(option->rect);
+    const QPointF center = rect.center();
+    const qreal side = qMax<qreal>(3.0, qMin(rect.width(), rect.height()) * 0.36);
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    if (hovered && enabled) {
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(withAlpha(style::overlayColor(option->palette), 0.12));
+        painter->drawEllipse(center, rect.width() / 2.0, rect.height() / 2.0);
+    }
+
+    painter->setPen(QPen(ink, 1.4, Qt::SolidLine, Qt::RoundCap));
+    painter->drawLine(center + QPointF(-side / 2.0, -side / 2.0),
+                      center + QPointF(side / 2.0, side / 2.0));
+    painter->drawLine(center + QPointF(-side / 2.0, side / 2.0),
+                      center + QPointF(side / 2.0, -side / 2.0));
     painter->restore();
 }
 

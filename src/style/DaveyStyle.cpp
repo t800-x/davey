@@ -561,6 +561,9 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         }
         QProxyStyle::drawPrimitive(element, option, painter, widget);
         return;
+    case PE_IndicatorTabClose:
+        controls::drawTabBarCloseButton(option, painter, widget);
+        return;
     case PE_PanelItemViewItem:
         controls::drawSidebarItemPanel(option, painter);
         return;
