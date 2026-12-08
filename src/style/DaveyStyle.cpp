@@ -3,26 +3,17 @@
 #include "style/controls/CheckBoxStyle.h"
 #include "style/controls/ColorWellStyle.h"
 #include "style/controls/ComboBoxStyle.h"
-#include "style/controls/DialogStyle.h"
 #include "style/controls/DisclosureStyle.h"
 #include "style/controls/GroupBoxStyle.h"
-#include "style/controls/MenuBarStyle.h"
 #include "style/controls/MenuStyle.h"
-#include "style/controls/PopoverStyle.h"
 #include "style/controls/ProgressStyle.h"
 #include "style/controls/RadioButtonStyle.h"
-#include "style/controls/SearchFieldStyle.h"
 #include "style/controls/ScrollbarStyle.h"
 #include "style/controls/SidebarStyle.h"
 #include "style/controls/SliderStyle.h"
 #include "style/controls/SpinBoxStyle.h"
-#include "style/controls/SwitchStyle.h"
 #include "style/controls/TabBarStyle.h"
-#include "style/controls/TitleBarStyle.h"
-#include "style/controls/ToolBarStyle.h"
-#include "style/controls/WindowStyle.h"
 #include "style/controls/TextFieldStyle.h"
-#include "style/controls/TooltipStyle.h"
 
 #include <QEvent>
 #include <QLineEdit>
@@ -104,10 +95,6 @@ void DaveyStyle::polish(QWidget *widget)
         }
     }
 
-    if (controls::polishTooltip(widget)) {
-        return;
-    }
-
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::polishProgressBar(progressBar);
     }
@@ -143,10 +130,6 @@ void DaveyStyle::unpolish(QWidget *widget)
         }
     }
 
-    if (controls::unpolishTooltip(widget)) {
-        return;
-    }
-
     if (auto *progressBar = qobject_cast<QProgressBar *>(widget)) {
         controls::unpolishProgressBar(progressBar);
     }
@@ -172,17 +155,7 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
                             const QWidget *widget) const
 {
     bool handled = false;
-    int value = controls::popoverPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::menuPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::menuBarPixelMetric(metric, handled);
+    int value = controls::menuPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -202,22 +175,7 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
         return value;
     }
 
-    value = controls::searchFieldPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
     value = controls::textFieldPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::tooltipPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::switchPixelMetric(metric, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -248,21 +206,6 @@ int DaveyStyle::pixelMetric(PixelMetric metric,
     }
 
     value = controls::tabBarPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::titleBarPixelMetric(metric, option, widget, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::dockWidgetPixelMetric(metric, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::windowPixelMetric(metric, handled);
     if (handled) {
         return value;
     }
@@ -306,27 +249,12 @@ int DaveyStyle::styleHint(StyleHint hint,
         return value;
     }
 
-    value = controls::tooltipStyleHint(hint, handled);
-    if (handled) {
-        return value;
-    }
-
     value = controls::spinBoxStyleHint(hint, handled);
     if (handled) {
         return value;
     }
 
     value = controls::sidebarStyleHint(hint, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::dialogStyleHint(hint, handled);
-    if (handled) {
-        return value;
-    }
-
-    value = controls::alertStyleHint(hint, handled);
     if (handled) {
         return value;
     }
@@ -346,14 +274,6 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
     if (type == CT_MenuItem) {
         bool handled = false;
         const QSize result = controls::menuItemSizeFromContents(option, size, widget, handled);
-        if (handled) {
-            return result;
-        }
-    }
-
-    if (type == CT_MenuBarItem) {
-        bool handled = false;
-        const QSize result = controls::menuBarSizeFromContents(type, option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -397,11 +317,7 @@ QSize DaveyStyle::sizeFromContents(ContentsType type,
 
     if (type == CT_CheckBox) {
         bool handled = false;
-        QSize result = controls::switchSizeFromContents(option, size, widget, handled);
-        if (handled) {
-            return result;
-        }
-        result = controls::checkBoxSizeFromContents(option, size, widget, handled);
+        const QSize result = controls::checkBoxSizeFromContents(option, size, widget, handled);
         if (handled) {
             return result;
         }
@@ -468,17 +384,7 @@ QRect DaveyStyle::subElementRect(SubElement element,
         return rect;
     }
 
-    rect = controls::searchFieldSubElementRect(element, option, widget, handled);
-    if (handled) {
-        return rect;
-    }
-
     rect = controls::textFieldSubElementRect(this, element, option, widget, handled);
-    if (handled) {
-        return rect;
-    }
-
-    rect = controls::switchSubElementRect(option, element, widget, handled);
     if (handled) {
         return rect;
     }
@@ -518,9 +424,7 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
 {
     switch (element) {
     case PE_PanelMenu:
-        if (!controls::drawPopoverPanel(option, painter, widget)) {
-            controls::drawMenuPanel(option, painter);
-        }
+        controls::drawMenuPanel(option, painter);
         return;
     case PE_FrameMenu:
         return;
@@ -540,9 +444,6 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         controls::drawToolButtonPanel(option, painter, widget);
         return;
     case PE_PanelLineEdit:
-        if (controls::drawSearchFieldPanel(option, painter, widget)) {
-            return;
-        }
         if (controls::drawTextFieldPanel(option, painter, widget)) {
             return;
         }
@@ -554,28 +455,7 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
     case PE_FrameTabBarBase:
         // Segmented controls have no base line; the container fill covers it.
         return;
-    case PE_PanelToolBar:
-        controls::drawToolBarPanel(option, painter);
-        return;
-    case PE_IndicatorToolBarHandle:
-        controls::drawToolBarHandle(option, painter);
-        return;
-    case PE_IndicatorToolBarSeparator:
-        controls::drawToolBarSeparator(option, painter);
-        return;
-    case PE_FrameDockWidget:
-        controls::drawDockWidgetFrame(option, painter);
-        return;
-    case PE_FrameWindow:
-        controls::drawWindowFrame(option, painter);
-        return;
-    case PE_PanelTipLabel:
-        controls::drawTooltipPanel(option, painter);
-        return;
     case PE_IndicatorCheckBox:
-        if (controls::drawSwitchIndicator(option, painter, widget)) {
-            return;
-        }
         controls::drawCheckBoxIndicator(option, painter, widget);
         return;
     case PE_IndicatorRadioButton:
@@ -627,10 +507,6 @@ void DaveyStyle::drawControl(ControlElement element,
 {
     switch (element) {
     case CE_MenuEmptyArea:
-    case CE_MenuBarEmptyArea:
-        return;
-    case CE_MenuBarItem:
-        controls::drawMenuBarItem(this, option, painter, widget);
         return;
     case CE_MenuItem:
         controls::drawMenuItem(this, option, painter, widget);
@@ -673,9 +549,6 @@ void DaveyStyle::drawControl(ControlElement element,
         controls::drawToolButtonLabel(this, option, painter, widget);
         return;
     case CE_CheckBox:
-        if (controls::drawSwitchCheckBox(this, option, painter, widget)) {
-            return;
-        }
         controls::drawCheckBox(this, option, painter, widget);
         return;
     case CE_RadioButton:
@@ -705,19 +578,10 @@ void DaveyStyle::drawControl(ControlElement element,
     case CE_TabBarTabLabel:
         controls::drawTabBarTabLabel(this, option, painter, widget);
         return;
-    case CE_ToolBar:
-        controls::drawToolBarPanel(option, painter);
-        return;
-    case CE_DockWidgetTitle:
-        controls::drawDockWidgetTitle(option, painter);
-        return;
     case CE_ItemViewItem:
         controls::drawSidebarItem(this, option, painter, widget);
         return;
     case CE_FocusFrame:
-        if (controls::drawSearchFieldFocusFrame(this, option, painter, widget)) {
-            return;
-        }
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
             return;
         }
@@ -752,9 +616,6 @@ void DaveyStyle::drawComplexControl(ComplexControl control,
         return;
     case CC_SpinBox:
         controls::drawSpinBox(this, option, painter, widget);
-        return;
-    case CC_TitleBar:
-        controls::drawTitleBar(option, painter);
         return;
     default:
         QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -807,14 +668,6 @@ QRect DaveyStyle::subControlRect(ComplexControl control,
         }
     }
 
-    if (control == CC_TitleBar) {
-        bool handled = false;
-        const QRect rect = controls::titleBarSubControlRect(option, subControl, handled);
-        if (handled) {
-            return rect;
-        }
-    }
-
     return QProxyStyle::subControlRect(control, option, subControl, widget);
 }
 
@@ -842,14 +695,6 @@ QStyle::SubControl DaveyStyle::hitTestComplexControl(ComplexControl control,
     if (control == CC_ComboBox) {
         bool handled = false;
         const SubControl sc = controls::comboBoxHitTestComplexControl(option, pos, handled);
-        if (handled) {
-            return sc;
-        }
-    }
-
-    if (control == CC_TitleBar) {
-        bool handled = false;
-        const SubControl sc = controls::titleBarHitTest(option, pos, handled);
         if (handled) {
             return sc;
         }

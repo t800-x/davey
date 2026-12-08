@@ -4,12 +4,9 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QDialogButtonBox>
 #include <QGroupBox>
-#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMenuBar>
 #include <QPainter>
 #include <QPixmap>
 #include <QProgressBar>
@@ -21,16 +18,13 @@
 #include <QStyleFactory>
 #include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
-#include <QStyleOptionFrame>
 #include <QStyleOptionGroupBox>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QStyleOptionTab>
-#include <QStyleOptionTitleBar>
 #include <QStyleOptionViewItem>
 #include <QTabBar>
-#include <QToolBar>
 #include <QtTest>
 
 class DaveyStyleTest : public QObject
@@ -206,32 +200,6 @@ private Q_SLOTS:
         QVERIFY(!canvas.isNull());
     }
 
-    void tooltipMetricsPaletteAndPainting()
-    {
-        davey::DaveyStyle style;
-        QCOMPARE(style.styleHint(QStyle::SH_ToolTip_Mask), 0);
-        QCOMPARE(style.styleHint(QStyle::SH_ToolTipLabel_Opacity), 255);
-
-        QPalette palette;
-        const QColor systemTipText = palette.color(QPalette::Active, QPalette::ToolTipText);
-        style.polish(palette);
-        QCOMPARE(palette.color(QPalette::Active, QPalette::ToolTipText), systemTipText);
-
-        QLabel label(QStringLiteral("This is a tooltip."));
-        label.setWindowFlags(Qt::ToolTip);
-        QStyleOption option;
-        option.initFrom(&label);
-        option.rect = QRect(0, 0, 98, 19);
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawPrimitive(QStyle::PE_PanelTipLabel, &option, &painter, &label);
-        painter.end();
-        QVERIFY(!canvas.isNull());
-        QVERIFY(qAlpha(canvas.toImage().pixel(49, 9)) > 0);
-    }
-
     void checkBoxMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;
@@ -286,46 +254,6 @@ private Q_SLOTS:
         const QColor fill = activeImage.pixelColor(2, 8);
         QVERIFY(fill.alpha() > 200);
         QVERIFY(fill.blue() > fill.red());
-    }
-
-    void switchMetricsRectsAndPainting()
-    {
-        davey::DaveyStyle style;
-        QCheckBox box(QStringLiteral("Switch"));
-        box.setStyle(&style);
-        box.setProperty("switch", true);
-
-        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 54);
-        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight, nullptr, &box), 24);
-        QCOMPARE(style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, &box), 5);
-
-        box.setProperty("sizeTier", QStringLiteral("xl"));
-        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &box), 80);
-        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight, nullptr, &box), 36);
-        box.setProperty("sizeTier", QVariant());
-
-        QStyleOptionButton option;
-        option.initFrom(&box);
-        option.text = box.text();
-        option.rect = QRect(0, 0, 200, 24);
-
-        const QSize size = style.sizeFromContents(QStyle::CT_CheckBox, &option, QSize(40, 16), &box);
-        QCOMPARE(size.height(), 24);
-        QVERIFY(size.width() >= 54 + 5 + 40);
-
-        const QRect indicator =
-            style.subElementRect(QStyle::SE_CheckBoxIndicator, &option, &box);
-        QCOMPARE(indicator.size(), QSize(54, 24));
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawControl(QStyle::CE_CheckBox, &option, &painter, &box);
-        painter.end();
-        QVERIFY(!canvas.isNull());
-
-        QLabel regular(QStringLiteral("Regular"));
-        QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &regular), 16);
     }
 
     void radioButtonMetricsRectsAndPainting()
@@ -634,152 +562,6 @@ private Q_SLOTS:
         QVERIFY(!canvas.isNull());
     }
 
-    void menuBarItemsAndPainting()
-    {
-        davey::DaveyStyle style;
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarHMargin), 10);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarVMargin), 10);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuBarPanelWidth), 0);
-
-        QMenuBar menuBar;
-        menuBar.setStyle(&style);
-        menuBar.addMenu(QStringLiteral("File"));
-        menuBar.addMenu(QStringLiteral("Edit"));
-
-        QStyleOptionMenuItem option;
-        option.initFrom(&menuBar);
-        option.rect = QRect(0, 0, 60, 24);
-        option.text = QStringLiteral("File");
-        option.menuItemType = QStyleOptionMenuItem::Normal;
-        option.state |= QStyle::State_Enabled;
-
-        QCOMPARE(style.sizeFromContents(QStyle::CT_MenuBarItem, &option, QSize(35, 15), &menuBar),
-                 QSize(35 + 18, 24));
-
-        QPixmap idle(option.rect.size());
-        idle.fill(Qt::transparent);
-        {
-            QPainter painter(&idle);
-            style.drawControl(QStyle::CE_MenuBarItem, &option, &painter, &menuBar);
-        }
-
-        QPixmap selected(option.rect.size());
-        selected.fill(Qt::transparent);
-        {
-            option.state |= QStyle::State_Selected;
-            QPainter painter(&selected);
-            style.drawControl(QStyle::CE_MenuBarItem, &option, &painter, &menuBar);
-        }
-
-        QVERIFY(idle.toImage() != selected.toImage());
-        QCOMPARE(menuBar.sizeHint().height(), 44);
-    }
-
-    void titleBarAndToolBarMetricsAndPainting()
-    {
-        davey::DaveyStyle style;
-        QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarHeight), 24);
-        QCOMPARE(style.pixelMetric(QStyle::PM_TitleBarButtonSize), 10);
-
-        QWidget host;
-        QStyleOptionTitleBar option;
-        option.initFrom(&host);
-        option.rect = QRect(0, 0, 240, 24);
-        option.text = QStringLiteral("Window Title");
-        option.titleBarFlags = Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint
-            | Qt::WindowMaximizeButtonHint;
-        option.titleBarState = Qt::WindowActive;
-        option.state |= QStyle::State_Active;
-
-        const QRect closeRect =
-            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarCloseButton, &host);
-        const QRect minRect =
-            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarMinButton, &host);
-        const QRect maxRect =
-            style.subControlRect(QStyle::CC_TitleBar, &option, QStyle::SC_TitleBarMaxButton, &host);
-        QCOMPARE(closeRect.size(), QSize(10, 10));
-        QVERIFY(minRect.left() > closeRect.right());
-        QVERIFY(maxRect.left() > minRect.right());
-        QCOMPARE(closeRect.left(), 7);
-        QCOMPARE(style.hitTestComplexControl(QStyle::CC_TitleBar, &option, closeRect.center(), &host),
-                 QStyle::SC_TitleBarCloseButton);
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawComplexControl(QStyle::CC_TitleBar, &option, &painter, &host);
-        painter.end();
-        QVERIFY(!canvas.isNull());
-
-        QToolBar toolBar;
-        toolBar.setStyle(&style);
-        toolBar.addAction(QStringLiteral("Open"));
-        toolBar.addSeparator();
-        toolBar.addAction(QStringLiteral("Save"));
-        toolBar.resize(200, 28);
-
-        QPixmap toolCanvas(toolBar.size());
-        toolCanvas.fill(Qt::transparent);
-        QPainter toolPainter(&toolCanvas);
-        toolBar.render(&toolPainter);
-        toolPainter.end();
-        QVERIFY(!toolCanvas.isNull());
-    }
-
-    void windowMetricsAndFrame()
-    {
-        davey::DaveyStyle style;
-        QCOMPARE(style.pixelMetric(QStyle::PM_MdiSubWindowFrameWidth), 1);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MdiSubWindowMinimizedWidth), 196);
-
-        QWidget host;
-        QStyleOptionFrame option;
-        option.initFrom(&host);
-        option.rect = QRect(0, 0, 200, 120);
-        option.state |= QStyle::State_Active;
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawPrimitive(QStyle::PE_FrameWindow, &option, &painter, &host);
-        painter.end();
-        QVERIFY(!canvas.isNull());
-    }
-
-    void searchFieldMetricsRectsAndPainting()
-    {
-        davey::DaveyStyle style;
-        QLineEdit field;
-        field.setStyle(&style);
-        field.setProperty("searchField", true);
-        field.setPlaceholderText(QStringLiteral("Search"));
-        field.resize(160, 24);
-
-        QCOMPARE(style.pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &field), 8);
-        QCOMPARE(style.pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, &field), 1);
-
-        QStyleOptionFrame option;
-        option.initFrom(&field);
-        option.rect = QRect(0, 0, 160, 24);
-        option.lineWidth = 1;
-
-        const QRect contents =
-            style.subElementRect(QStyle::SE_LineEditContents, &option, &field);
-        QVERIFY(option.rect.contains(contents));
-        QVERIFY(contents.left() >= 8);
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawPrimitive(QStyle::PE_PanelLineEdit, &option, &painter, &field);
-        painter.end();
-        QVERIFY(!canvas.isNull());
-
-        // Pill: the top-left corner stays transparent while the middle is filled.
-        const QImage image = canvas.toImage();
-        QVERIFY(qAlpha(image.pixel(1, 1)) < qAlpha(image.pixel(80, 12)));
-    }
-
     void disclosureIndicators()
     {
         davey::DaveyStyle style;
@@ -808,31 +590,6 @@ private Q_SLOTS:
 
         const QImage arrow = render(QStyle::PE_IndicatorArrowDown, option);
         QVERIFY(!arrow.isNull());
-    }
-
-    void popoverPanelVariant()
-    {
-        davey::DaveyStyle style;
-        QMenu menu;
-        menu.setStyle(&style);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuHMargin, nullptr, &menu), 5);
-
-        menu.setProperty("popover", true);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuHMargin, nullptr, &menu), 16);
-        QCOMPARE(style.pixelMetric(QStyle::PM_MenuVMargin, nullptr, &menu), 16);
-
-        QStyleOption option;
-        option.initFrom(&menu);
-        option.rect = QRect(0, 0, 230, 230);
-
-        QPixmap canvas(option.rect.size());
-        canvas.fill(Qt::transparent);
-        QPainter painter(&canvas);
-        style.drawPrimitive(QStyle::PE_PanelMenu, &option, &painter, &menu);
-        painter.end();
-
-        const QImage image = canvas.toImage();
-        QVERIFY(qAlpha(image.pixel(1, 1)) < qAlpha(image.pixel(115, 115)));
     }
 
     void sidebarItemsMetricsRectsAndPainting()
@@ -872,15 +629,6 @@ private Q_SLOTS:
         painter.end();
         QVERIFY(!canvas.isNull());
         QVERIFY(canvas.toImage().pixelColor(120, 16).alpha() > 0);
-    }
-
-    void dialogButtonLayoutHint()
-    {
-        davey::DaveyStyle style;
-        QCOMPARE(style.styleHint(QStyle::SH_DialogButtonLayout),
-                 int(QDialogButtonBox::MacLayout));
-        QCOMPARE(style.styleHint(QStyle::SH_DialogButtonBox_ButtonsHaveIcons), 0);
-        QCOMPARE(style.styleHint(QStyle::SH_MessageBox_CenterButtons), 1);
     }
 
     void colorWellSizingAndPainting()

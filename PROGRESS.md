@@ -25,27 +25,16 @@ expressible through the Qt `QStyle` API. One control per commit.
 | design-reference | QStyle surface | Status |
 | --- | --- | --- |
 | `group-boxes.md` | `CC_GroupBox`, `PE_FrameGroupBox` | done |
-| `tooltips.md` | `PE_PanelTipLabel`, palette | done |
 | `toggles-checkboxes.md` | `PE_IndicatorCheckBox` | done |
 | `toggles-radio-buttons.md` | `PE_IndicatorRadioButton` | done |
-| `toggles-switches.md` | `PE_IndicatorCheckBox` (switch variant) | done |
 | `sliders.md` | `CC_Slider` | done |
 | `progress-indicators.md` | `CE_ProgressBar*` | done |
 | `combo-boxes.md` | `CC_ComboBox`, `CE_ComboBoxLabel` | done |
 | `steppers.md` | `CC_SpinBox` | done |
 | `segmented-controls.md` | `QTabBar` | done |
-| `menu-bar-and-dock.md` | `CE_MenuBarItem` | done (dock n/a) |
-| `titlebars-and-toolbars.md` | `QToolBar`, `CC_TitleBar` | done (partial) |
-| `windows.md` | `PE_FrameWindow`, MDI metrics | done (partial) |
 | `disclosure-controls.md` | `PE_IndicatorBranch`, arrows | done |
-| `dialogs.md` | button-box layout | done (partial) |
-| `alerts.md` | `QMessageBox` hints | done (partial) |
-| `popovers.md` | QMenu popover variant | done (partial) |
-| `pop-up-and-pull-down-buttons.md` | combo/menu buttons | done (via existing modules) |
-| `search-fields.md` | `QLineEdit` search variant | done |
 | `sidebars.md` | `QListView`/`QTreeView` item views | done (partial) |
 | `colors.md` | `polish(QPalette)` | deferred (separate color theme) |
-| `forms.md` | composed of the controls above | n/a (composition, all parts styled) |
 | `materials.md` | translucent window materials | n/a for QStyle (fills approximated) |
 | `color-wells.md` | `QPushButton` color-well variant | done |
 | `image-wells.md` | no QtWidgets control | n/a |
@@ -82,41 +71,6 @@ Implementation (`src/style/controls/GroupBoxStyle.cpp`):
 
 Verification: `groupBoxRectsAndPainting` test (rect containment + render) and
 off-screen light/dark renders.
-
-### Tooltips (`tooltips.md`)
-
-Spec:
-
-- Dark: `98x19`, pad `T:3 R:6 B:3 L:6`, fill `rgba(38,38,38,0.8)`, radius `0`,
-  shadow `(0,2) b=8 rgba(0,0,0,0.2); (0,0) b=2 rgba(0,0,0,0.4)`,
-  inner shadow `(0,0) b=0 sp=0.6 rgba(255,255,255,0.15)`,
-  label `SFPro-Medium 11px rgba(255,255,255,0.96)` line-height `13`.
-- Light: same geometry, fill `rgba(231,231,231,0.85)`, no inner shadow,
-  label `SFPro-Medium 11px #4C4C4C`.
-
-Implementation (`src/style/controls/TooltipStyle.cpp`):
-
-- `PE_PanelTipLabel` paints the square (`radius=0`) panel with the exact
-  fill alpha; dark additionally gets the `0.6px` inner white highlight
-  (`0.15` alpha, drawn as a 1px rect inset `0.5px`).
-- `polish(QWidget*)` recognises `QTipLabel` tooltip windows: enables
-  `WA_TranslucentBackground`, sets `SFPro-Medium`-equivalent `11px` Medium
-  font, and installs the tooltip ink.
-- Padding: `QTipLabel` uses a uniform label margin + 1px indent. We return
-  `PM_ToolTipLabelFrameWidth = 2` (→ 3px margin) and add contents margins
-  `(2,0,3,0)`, producing exactly `L6 R6 T3 B3`.
-- `SH_ToolTip_Mask = 0` (square panel needs no mask) and
-  `SH_ToolTipLabel_Opacity = 255` (alpha is in the fill, not the window).
-- `polish(QPalette&)` sets `ToolTipBase`/`ToolTipText` for all color groups
-  to the spec values.
-
-Not expressible in QStyle: the backdrop blur and the outer drop shadow.
-Documented as compositor effects (the menu control applies them through
-`KWindowEffects`; tooltips stay within QStyle here).
-
-Verification: `tooltipMetricsPaletteAndPainting` test and off-screen
-light/dark renders. Actual widget is `96x21` instead of `98x19` because the
-available font's line height is `15px` instead of the spec's `13px`.
 
 ### Checkboxes (`toggles-checkboxes.md`)
 
@@ -206,46 +160,6 @@ Implemented through `CE_RadioButton`, `PE_IndicatorRadioButton`,
 
 Verification: `radioButtonMetricsRectsAndPainting` test and off-screen
 light/dark renders.
-
-### Switches (`toggles-switches.md`)
-
-QtWidgets has no switch widget, so a switch is exposed as a variant of the
-checkbox primitive: any widget rendered through `PE_IndicatorCheckBox`
-(`QCheckBox` and friends) carrying the dynamic property `switch` /
-`daveySwitch` (or `controlStyle="switch"`) is drawn as a switch. The checkbox
-module is untouched: `SwitchStyle` gets first refusal on the checkbox
-metrics/rects/primitive/control dispatch.
-
-Per-tier track / knob:
-
-| tier | track | knob | label | gap |
-| --- | --- | --- | --- | --- |
-| 1 Mn | 36×16 | 21×13 | 10px | 3 |
-| 2 Sm | 44×20 | 26×16 | 11px | 4 |
-| 3 Rg | 54×24 | 32×20 | 13px | 5 |
-| 4 Lg | 64×28 | 38×24 | 13px | 5 |
-| 5 XL | 80×36 | 47×30 | 13px | 7 |
-
-- Track and knob are pills (`smooth=0.6`); knob inset is
-  `(trackHeight - knobHeight) / 2` and the knob travels between the two ends.
-- Off track: `10%` overlay idle, `19%` pressed; inactive window `10%`
-  (`5%` when disabled). Over-glass: dark `rgba(255,255,255,0.04) +
-  rgba(255,255,255,0.03)`, light `rgba(0,0,0,0.2) + rgba(0,0,0,0.07)`; pressed
-  `19%`; disabled `14%` dark / `5%` light.
-- On track: accent (light over-glass darkened by `8%`), plus a `8%` white
-  (dark) / `7%` black (light) overlay while pressed. Inactive windows fall
-  back to the neutral fill, exactly like checkboxes.
-- Knob: `rgba(255,255,255,0.85)` in content areas, `#FFFFFF` over glass.
-  Pressed knob expands to `92%` of the track width and `129%` of its height,
-  centered (the reference's `50×31`, `40×26`, `33×20`, `59×37`, `73×46`).
-- Knob shadow `(0,3) b=36 rgba(0,0,0,0.05)` is approximated with layered
-  capsules (QStyle cannot blur outside the widget); the knob border/glow is
-  approximated with a 1px dark rim and a 1px top highlight.
-- Focus ring: 1.5px accent ring at `75%` alpha around the track when keyboard
-  focus is shown (accessibility addition, not specified in the reference).
-
-Verification: `switchMetricsRectsAndPainting` test and off-screen light/dark
-renders of all tiers and states.
 
 ### Sliders (`sliders.md`)
 
@@ -443,105 +357,6 @@ shadows. Documented.
 Verification: `segmentedControlSizingAndPainting` test and off-screen
 light/dark renders of duo/trio/quintuple groups across all tiers.
 
-### Menu bar (`menu-bar-and-dock.md`)
-
-- Menu items: `24px` high, `9px` horizontal text padding (the reference's
-  `pad T:4 R:9 B:5 L:9`), `13px` DemiBold label.
-- Selected item: pill (`radius:13`, clamped to half height) with
-  `rgba(0,0,0,0.08)` light / `rgba(255,255,255,0.2)` dark. Idle items are
-  transparent.
-- Ink: `rgba(0,0,0,0.85)` light, `#FFFFFF` dark, `25%` when disabled.
-- `PM_MenuBarPanelWidth = 0`, `PM_MenuBarHMargin = 10`,
-  `PM_MenuBarVMargin = 10`, `PM_MenuBarItemSpacing = 0`.
-- The reference system menu bar is `45px` tall (`10 + 24 + 11`); `QMenuBar`
-  accepts a single vertical margin, giving `44px` with symmetric 10px.
-- `CE_MenuBarEmptyArea` draws nothing.
-
-The macOS **Dock** (app launcher with icons and running dots) has no
-QtWidgets counterpart and is not a QStyle control; it is documented as n/a.
-The menu bar's translucent wallpaper material is also a compositor effect
-outside QStyle.
-
-Verification: `menuBarItemsAndPainting` test (selected vs idle pixels) and
-off-screen light/dark renders.
-
-### Titlebars and toolbars (`titlebars-and-toolbars.md`)
-
-Toolbar:
-
-- `CE_ToolBar` / `PE_PanelToolBar`: pill container, `rgba(0,0,0,0.02)` light
-  and `rgba(255,255,255,0.06)` dark (the reference's layered dark glass is
-  approximated), with the reference hairline (`#EBEBEB` light / white `18%`
-  dark).
-- `PE_IndicatorToolBarHandle`: 3×3 grid of 2px dots at `28%` overlay.
-- `PE_IndicatorToolBarSeparator`: 1px line at `10%` overlay.
-- Toolbar pixel metrics are delegated to the base style (the reference does
-  not specify them; shrinking `ItemMargin`/`IconSize` made application
-  toolbars such as Dolphin's shorter than native).
-- The container is square - no corner radius.
-- Toolbar buttons, segmented controls, search fields, pop-up/pull-down buttons
-  in a toolbar are covered by their own modules (toolbar buttons already
-  render with the over-glass button variant).
-
-Title bar (`CC_TitleBar`, used by `QMdiSubWindow`):
-
-- Height `24px`, `11px` Medium title, traffic-light controls `10×10` with
-  `7px` gaps and a `7px` left margin (the reference's 44×10 window-control
-  group).
-- Active colors: close `#FA9891` light / `#F06E6A` dark, minimize `#FFDA66`
-  / `#FFCD30`, zoom `#ADE392` / `#58C73B`. Inactive: `rgba(108,118,128,0.05)`
-  light / `#3A3A3A` dark.
-- Title ink: active `#363636` light / white `0.96` dark; inactive `#B2B2B2`
-  light / `#4C4C4C` dark.
-- Panel: rounded top (`radius 10`, square bottom) with the reference
-  `rgba(60,60,67,0.12)` hairline.
-- `PM_TitleBarHeight=24`, `PM_TitleBarButtonSize/IconSize=10`.
-
-Dock widgets:
-
-- `CE_DockWidgetTitle` draws the title centered in 11px Medium using the
-  same active/inactive inks.
-- `PE_FrameDockWidget` draws a 15px-radius hairline frame around floating
-  docks.
-- `PM_DockWidgetTitleMargin=8`, `TitleBarButtonMargin=2`. Frame width,
-  separator extent and handle extent are delegated to the base style: the
-  reference does not specify QDockWidget chrome, and overriding them changes
-  application layouts (e.g. Dolphin's sidebar separator, which Breeze draws
-  at 1px).
-
-The `14×14` "Standard" traffic lights belong to the operating system's window
-decorations, which Qt does not draw (the window manager owns them) - not
-expressible in QStyle. The document's titlebar button kits (segmented,
-search, pop-up, pull-down, button groups) are implemented through their
-respective control modules; the glass materials and drop shadows remain
-compositor effects.
-
-Verification: `titleBarAndToolBarMetricsAndPainting` test and off-screen
-light/dark renders of a toolbar and an `QMdiSubWindow`.
-
-### Windows (`windows.md`)
-
-The document describes full window chrome (`15-16px` squircles, large drop
-shadows, glass sidebars, unified titlebar/toolbar layouts). Most of this is
-owned by the compositor/window manager or is a composition of controls, not a
-QStyle element. What QStyle can express is implemented:
-
-- `QMdiSubWindow` frame (`PE_FrameWindow`, which Qt draws itself):
-  `1px rgba(255,255,255,0.2)` border in dark active windows (the only border
-  the reference defines), 10px squircle radius. Light and inactive windows
-  have no border in the reference.
-- `PM_MdiSubWindowFrameWidth = 1`, `PM_MdiSubWindowMinimizedWidth = 196`.
-- The MDI title bar is the `CC_TitleBar` implementation from the previous
-  commit (24px, 10px traffic lights, centered 11px title).
-- Sidebar/pane colors are palette roles and are handled by the colors and
-  sidebars work; the window material blur is a compositor effect.
-
-Documented as not expressible in QStyle: top-level window rounding,
-shadows, blur/materials, and the unified titlebar/toolbar composition (which
-apps build from `QToolBar`, `QTabBar`, etc. - all styled individually).
-
-Verification: `windowMetricsAndFrame` test.
-
 ### Disclosure controls (`disclosure-controls.md`)
 
 Reference button metrics:
@@ -615,124 +430,6 @@ responsibilities.
 Verification: `sidebarItemsMetricsRectsAndPainting` test and off-screen
 light/dark renders of a QTreeView sidebar with icons, selection and a
 disabled item.
-
-### Search fields (`search-fields.md`)
-
-A search field is a `QLineEdit` tagged with `searchField` /
-`daveySearchField` (or an object name containing "search", or
-`textFieldStyle="search"`). The text-field module keeps owning the widget's
-state (font, palette, focus frame, caret suppression); this module only
-changes how it is painted.
-
-- Pill-shaped field for every tier (`radius = height/2`).
-- Pads: `L6/R2` (Mn), `L6/R2.5` (Sm), `L8/R4` (Rg), `L8/R6` (Lg), `L10/R8` (XL).
-- Fill `#FFFFFF` light / `#1E1E1E` dark; disabled is the same color at half
-  alpha times the reference's overall `opacity:0.5`.
-- Border 1px `rgba(0,0,0,0.05)` light / `rgba(255,255,255,0.04)` dark
-  (`0.04` when disabled).
-- A magnifier glyph is drawn on the leading edge when the line edit has no
-  application-provided actions (so app-added search/clear actions are not
-  duplicated). Its reserved space is excluded from `SE_LineEditContents`.
-- Focus ring: `3.5px` + `1px` accent strokes at `50%` opacity, pill shaped.
-  The I-beam is drawn statically because the blink state belongs to
-  `TextFieldStyle`.
-- `PM_FocusFrameHMargin/VMargin = 8`, `PM_DefaultFrameWidth = 1`,
-  `PM_LineEditIconSize` per tier, `PM_LineEditIconMargin = 2`.
-
-Not expressible in QStyle: the reference's glass material and the
-symbol/clear glyphs when they are implemented as `QLineEdit` actions.
-
-Verification: `searchFieldMetricsRectsAndPainting` test and off-screen
-light/dark renders of all tiers, with value, placeholder and disabled.
-
-### Pop-up and pull-down buttons (`pop-up-and-pull-down-buttons.md`)
-
-These are the non-editable combo/toolbutton family:
-
-- Pop-up button → `QComboBox` (non-editable) or `QPushButton` with a menu.
-  The `CC_ComboBox` implementation already provides the exact reference
-  geometry: field height 16/20/24/28/36, menu-button column
-  20/24/28/28/36 wide, chevron background 16x12 / 20x16 / 24x20 / 24x24 /
-  30x30 at radius 2.5/3.5/4.5/5.5/6.5, text padding 7/10/12/14/18, and the
-  idle/pressed/disabled fills.
-- Pull-down button → `QToolButton` with `InstantPopup` / `QPushButton` with
-  a menu, rendered by the button module (rounded 6px at Rg, `8%` fill,
-  chevron indicator).
-- The reference's pill-shaped standalone 120px-wide button is reproduced by
-  the combo field (pill at Lg/XL, 6px radius at Rg, 5px at Sm, 4px at Mn) --
-  at Rg the reference itself uses `radius:6`.
-- Label: Medium at the tier size, chevron ink `rgba(0,0,0,0.85)` light /
-  `#FFFFFF` dark, `25%` when disabled.
-
-No additional QStyle surface is needed beyond the two modules above; the
-reference's blur/material layers are compositor effects.
-
-### Popovers (`popovers.md`)
-
-QtWidgets has no popover widget; `QMenu` is the only standard popup that paints
-through `PE_PanelMenu`, so a popover is a `QMenu` tagged with `popover` /
-`daveyPopover` (or an object name containing "popover").
-
-- Panel: 20px squircle body.
-  - Light fill: `rgba(255,255,255,0.7)` over `rgba(191,191,191,0.1)`.
-  - Dark fill: `rgba(26,26,26,0.5)` over `rgba(26,26,26,0.9)`.
-  - Inner rim: 1px `rgba(102,102,102,0.15)` light / `0.4` dark.
-- Content margins `16px` (the reference does not specify the body padding;
-  this is a layout choice for the 230x230 body).
-- Anchoring cartouche/tail (north/south/east/west, center/leading/trailing)
-  cannot be expressed through QStyle: it requires changing the popup window
-  geometry outside the body.
-- The menu's existing blur/shadow uses its 12px menu radius rather than the
-  popover's 20px; `KWindowEffects`/`KWindowShadow` are outside QStyle and the
-  menu module is not modified.
-
-Verification: `popoverPanelVariant` test (margins + rounded panel pixels).
-
-### Dialogs (`dialogs.md`)
-
-The dialog is a 26px squircle window containing fields, labels and push
-buttons that are all styled by their own modules. The QStyle-expressible part
-is the button box layout:
-
-- `SH_DialogButtonLayout = QDialogButtonBox::MacLayout` (trailing-edge
-  buttons, default button last, matching the reference's right-aligned
-  Cancel/Save rows).
-- `SH_DialogButtonBox_ButtonsHaveIcons = 0`.
-
-Documented as not expressible in QStyle: the 26px window rounding, the large
-drop shadow, the glass material and the dialog's centered title/description
-typography (owned by the window manager or the application's layout).
-
-Verification: `dialogButtonLayoutHint` test.
-
-### Alerts (`alerts.md`)
-
-- `SH_MessageBox_CenterButtons = 1` (the reference stacks/side-by-sides the
-  buttons centered under the title and description).
-- `SH_MessageBox_TextInteractionFlags = Qt::TextSelectableByMouse`.
-- Title/description are `QLabel`s (13px Bold title, 13px Regular description)
-  and the buttons are `QPushButton`s, all rendered by their own modules; the
-  preferred button is the default (accent) button, the destructive button can
-  be tagged with the `destructive` property already supported by the button
-  module.
-
-Not expressible in QStyle: the 26px alert squircle, its glass material and
-large shadow, the modal dimming overlay, and the button row's 28px pill shape
-(the button module uses its generic rounded rect). These are window/layout
-concerns documented for the application.
-
-Verification: `dialogButtonLayoutHint` test (shared with dialogs).
-
-### Forms (`forms.md`)
-
-Forms are pure composition: a 12px-radius panel containing rows of labels,
-text fields, combo boxes, steppers, radio buttons, toggles, disclosure
-chevrons, push buttons and arrow buttons, each with a hairline separator.
-Every one of those widgets is implemented by its own module (text fields,
-combo boxes, spin boxes, radio buttons, switches, disclosure indicators,
-buttons). The form panel/row separators and the label typography are
-application/delegate layout, not QStyle elements, so no additional style
-surface is needed.
 
 ### Colors (`colors.md`) - deferred
 
