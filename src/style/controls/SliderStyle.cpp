@@ -646,30 +646,33 @@ void drawSlider(const QStyle *style,
         painter->drawPath(smoothRoundedRectPath(midRect, 1.0, kSquircleSmoothing));
     }
 
-    // Knob.
-    QRectF knobRect(handle);
+    // Knob. It never exceeds the widget rect, so a slider squeezed into a
+    // short toolbar row still renders a pill instead of a clipped square.
+    const QRectF widgetBounds(slider->rect);
+    qreal knobW = handle.width();
+    qreal knobH = handle.height();
     if (handlePressed) {
         const qreal pressedW = isTicked(slider) ? m.tickedPressedKnobWidth : m.pressedKnobWidth;
         const qreal pressedH = isTicked(slider) ? m.tickedPressedKnobHeight : m.pressedKnobHeight;
-        const qreal w = horizontal ? pressedW : pressedH;
-        const qreal h = horizontal ? pressedH : pressedW;
-        knobRect = QRectF(handle.center().x() - w / 2.0, handle.center().y() - h / 2.0, w, h);
+        knobW = horizontal ? pressedW : pressedH;
+        knobH = horizontal ? pressedH : pressedW;
+    }
+    knobW = qMin(knobW, widgetBounds.width());
+    knobH = qMin(knobH, widgetBounds.height());
 
-        // Keep the expanded knob inside the widget: at the ends it would
-        // otherwise be clipped into a square corner.
-        const QRectF widgetBounds(slider->rect);
-        if (knobRect.left() < widgetBounds.left()) {
-            knobRect.moveLeft(widgetBounds.left());
-        }
-        if (knobRect.top() < widgetBounds.top()) {
-            knobRect.moveTop(widgetBounds.top());
-        }
-        if (knobRect.right() > widgetBounds.right()) {
-            knobRect.moveRight(widgetBounds.right());
-        }
-        if (knobRect.bottom() > widgetBounds.bottom()) {
-            knobRect.moveBottom(widgetBounds.bottom());
-        }
+    QRectF knobRect(0.0, 0.0, knobW, knobH);
+    knobRect.moveCenter(handle.center());
+    if (knobRect.left() < widgetBounds.left()) {
+        knobRect.moveLeft(widgetBounds.left());
+    }
+    if (knobRect.top() < widgetBounds.top()) {
+        knobRect.moveTop(widgetBounds.top());
+    }
+    if (knobRect.right() > widgetBounds.right()) {
+        knobRect.moveRight(widgetBounds.right());
+    }
+    if (knobRect.bottom() > widgetBounds.bottom()) {
+        knobRect.moveBottom(widgetBounds.bottom());
     }
     const qreal knobRadius = qMin(knobRect.width(), knobRect.height()) / 2.0;
 
