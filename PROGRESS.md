@@ -438,15 +438,15 @@ Per-tier row metrics:
 
 | tier | row | label | leading icon | left pad |
 | --- | --- | --- | --- | --- |
-| Small | 24 | 11px | 14 | 14 |
-| Medium | 32 | 13px | 16 | 16 |
-| Large | 40 | 15px | 20 | 18 |
+| Small | 24 | 11px | 14 | 20 |
+| Medium | 32 | 13px | 16 | 22 |
+| Large | 40 | 15px | 20 | 24 |
 
 - Row height: the base style's default `CT_ItemViewItem` height (Breeze:
   25px), with a floor of `iconExtent + 4`. No inflation.
-- Selection pill: inset 8px horizontally / 2px vertically, radius 6.
-- Trailing padding: the label's vertical gap plus 6px (the pill's horizontal
-  inset is 6px larger than its vertical one), minimum 2px.
+- Selection pill: inset 12px horizontally / 2px vertically, radius 6.
+- Trailing padding: the label's vertical gap plus 10px (the pill's horizontal
+  inset is 10px larger than its vertical one), minimum 2px.
 - Label font keeps the widget's weight (the reference is regular); only the
   pixel size is set per tier.
 - Selection: `rgba(255,255,255,0.11)` dark / `rgba(0,0,0,0.11)` light,
