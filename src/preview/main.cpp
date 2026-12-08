@@ -14,6 +14,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QTabWidget>
+#include <QTextEdit>
 #include <QVBoxLayout>
 
 int main(int argc, char *argv[])
@@ -51,6 +52,11 @@ int main(int argc, char *argv[])
     auto *lineEdit = new QLineEdit(inputsBox);
     lineEdit->setPlaceholderText(QStringLiteral("Enter text..."));
     inputsLayout->addWidget(lineEdit);
+
+    auto *textEdit = new QTextEdit(inputsBox);
+    textEdit->setPlaceholderText(QStringLiteral("Multi-line text..."));
+    textEdit->setMaximumHeight(80);
+    inputsLayout->addWidget(textEdit);
 
     auto *combo = new QComboBox(inputsBox);
     combo->addItems({QStringLiteral("KDE Plasma"), QStringLiteral("Breeze"), QStringLiteral("Davey")});

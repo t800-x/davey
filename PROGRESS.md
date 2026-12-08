@@ -6,8 +6,9 @@ expressible through the Qt `QStyle` API. One control per commit.
 ## Conventions
 
 - Each control lives in `src/style/controls/<Name>Style.{h,cpp}` and is
-  dispatched from `DaveyStyle.cpp` (the skeleton). Existing finished controls
-  (buttons, menus, scrollbars, text fields) are never modified.
+  dispatched from `DaveyStyle.cpp` (the skeleton). The four original controls
+  (buttons, menus, scrollbars, text fields) are only changed when the user
+  explicitly asks for it.
 - Metrics/specs are transcribed from `design-reference/` with the exact values
   kept in comments next to the code.
 - Colors come from the system palette (`WindowText` for ink and neutral
@@ -87,7 +88,14 @@ dash):
 
 All indicators use the squircle path (`smooth=0.6`), the tier row height adds
 up exactly to the reference (`36/28/24/18/14`), and the tier row widths match
-`indicator + gap + label`.
+`indicator + gap + label`. A 1px contents margin is kept around the row (like
+the default Qt style), and `CT_CheckBox` measures the label with the font that
+is actually drawn so text is not elided early.
+
+The check mark animates on toggle: a per-widget `QVariantAnimation` (140ms,
+OutCubic) interpolates the unchecked/checked fill and scales/fades the mark.
+`ToggleAnimation.{h,cpp}` owns the state; item view indicators (no widget)
+stay static.
 
 State colors (exact reference values):
 
@@ -135,6 +143,8 @@ Per-tier metrics (indicator / label / gap / vertical pad / dot / dash):
 
 - Shape is a true circle (`radius:100`, `smooth=0.6` applies to the mixed
   dash only). The checked mark is a centered dot; mixed is a rounded dash.
+- The same 1px contents margin, font-aware size hint and 140ms toggle
+  animation as checkboxes apply here too.
 - Colors follow the same state model as checkboxes:
   - unchecked: idle `10%` overlay, pressed `19%`, disabled `3%` (inactive) /
     `5%` (active); over-glass idle `14%` dark / `15%` light, disabled `5%`
@@ -184,7 +194,14 @@ as in the reference: `8×16` / `10×18` idle and `10×20` / `13×23` pressed.
 - Knob: white pill, `(0,0.5) b=6 rgba(0,0,0,0.12)` shadow approximated with
   layered capsules. Pressed knob expands to the reference size and gets the
   `2px #D9D9D9` rim. The handle rect itself stays at the idle size so Qt's
-  hit-testing and dragging remain stable.
+  hit-testing and dragging remain stable; the expanded knob is clamped to the
+  widget rect so it is never clipped into a square at either end.
+- Circular dial: a `QSlider` variant through the `circular` / `daveyCircular`
+  property (or `sliderStyle="circular|dial"`). The disc fills the square of the
+  widget with the reference idle/pressed/disabled alphas (over-glass variants
+  included) and a `2px` radial grabber. The value sweeps 270° clockwise from
+  the lower left; mouse press/move/release are mapped to the angle in
+  `DaveyStyle::eventFilter` (polish/unpolish install the filter).
 - Ticks: `2×2` pill dots at `tickInterval` positions, above/below (or
   left/right) the track; `rgba(0,0,0,0.25)` light / white `0.25` dark, `0.1`
   when disabled, and the center tick grows to `2×4` with `0.85` alpha in
@@ -211,7 +228,8 @@ renders (horizontal, vertical, ticked, center-biased, disabled, all tiers).
 
 Linear (`QProgressBar`):
 
-- Thickness `10px` for Rg/Lg/XL and `6px` for Sm/Mn, pill shaped.
+- Thickness `6px` on every tier, pill shaped. (The reference uses `10px` for
+  Rg/Lg/XL; the user found it too thick, so all tiers use `6px`.)
 - Track: `rgba(255,255,255,0.08)` dark / `rgba(0,0,0,0.06)` light, with the
   reference outline (`0.5px rgba(255,255,255,0.04)` dark, `0.75px
   rgba(0,0,0,0.07)` inner shadow light).
@@ -221,8 +239,9 @@ Linear (`QProgressBar`):
 - Minimum chunk equals the bar thickness (the reference's `10x10` / `8x6` at
   0%), otherwise the fill is `value/range` of the track.
 - Indeterminate (`minimum == maximum`): a `60%`-wide pill with a transparent →
-  solid gradient mask travelling along the track in a `1.5s` loop. A 16ms
-  timer installed in `polish()` drives repaints (stopped in `unpolish()`).
+  solid gradient mask travelling along the track in a `1.5s` loop, clipped to
+  the track path so its ends stay rounded. A 16ms timer installed in
+  `polish()` drives repaints (stopped in `unpolish()`).
 - Vertical orientation, inverted appearance and `bottomToTop` are honoured.
 - Label: 13px Medium primary ink, centered (disabled at `25%` alpha).
 
@@ -254,29 +273,35 @@ inset / button bg radius / label):
 
 | tier | height | radius | arrow width | bg inset | bg radius | label |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 Mn | 16 | 4 | 20 | 2 | 2.5 | 9px Bold |
-| 2 Sm | 20 | 5 | 24 | 2 | 3.5 | 10px Bold |
-| 3 Rg | 24 | 6 | 28 | 2 | 4.5 | 10px Bold |
-| 4 Lg | 28 | 7 | 28 | 2 | 5.5 | 12.5px Bold |
-| 5 XL | 36 | 9 | 36 | 3 | 6.5 | 13px Bold |
+| 1 Mn | 16 | 4 | 20 | 2 | 2.5 | 10px Medium |
+| 2 Sm | 20 | 5 | 24 | 2 | 3.5 | 11px Medium |
+| 3 Rg | 24 | 6 | 28 | 2 | 4.5 | 13px Medium |
+| 4 Lg | 28 | 7 | 28 | 2 | 5.5 | 13px Medium |
+| 5 XL | 36 | 9 | 36 | 3 | 6.5 | 13px Medium |
 
-- Field: same material as the standalone text field (Base fill, `5%` black /
-  `4%` white hairline border, disabled at half alpha), squircle radius.
-- Menu button background inside the arrow area: idle `rgba(0,0,0,0.08)` light
-  / `rgba(255,255,255,0.07)` dark, pressed `0.16`, disabled `0.04`.
-- Chevron: down chevron in the label ink (`rgba(0,0,0,0.85)` light,
-  `#FFFFFF` dark, `25%` when disabled), 1.65px round stroke.
-- Label: Bold at the tier size, `6/6/6/8/10px` left text padding, elided,
-  icon support; editable combos leave the text to their embedded line edit
-  (the text field module handles it).
+- Field: the shared text field material (`TextFieldStyle` fill/border
+  helpers), squircle radius, including the lifted near-black dark surface.
+- Menu button: no permanent background pill (it made the arrow look detached
+  from the field); only the pressed state draws `16%` overlay in the arrow
+  area.
+- Chevron: down chevron in the text ink (`Text`, `25%` when disabled), 1.65px
+  round stroke.
+- Label: Medium at the text field sizes, `6/6/6/8/10px` left text padding,
+  elided, icon support; editable combos leave the text to their embedded line
+  edit (the text field module handles it).
 - `SC_ComboBoxArrow` spans the full menu-button width and the full height
   (20/24/28/28/36px), `SC_ComboBoxEditField` is the remaining field,
   `SC_ComboBoxListBoxPopup` is the combo rect.
 - Focus ring (accessibility addition): 1.5px accent ring at `75%` alpha on
   keyboard focus.
+- Dropdown: a `QMenu` built from the model (display text, icons, current index
+  checked, disabled/separator items preserved) is shown below the combo.
+  Mouse presses on the combo and `F4` / `Alt+Down` / `Down` (non-editable) are
+  consumed in `DaveyStyle::eventFilter`; the triggered action sets the current
+  index. Editable combos keep their line edit behaviour.
 
-The popup itself is a `QListView` and is not described by `combo-boxes.md`.
-`PM_ComboBoxFrameWidth = 1`.
+The design does not describe the popup; using the menu style keeps it
+consistent with the rest of the theme. `PM_ComboBoxFrameWidth = 1`.
 
 Verification: `comboBoxMetricsRectsAndPainting` test and off-screen
 light/dark renders of all tiers plus disabled and editable combos.
@@ -346,7 +371,11 @@ Per-tier metrics (height / radius / minimum segment width / text padding):
   `10/12/14/18/20`, `10%` overlay; suppressed next to the selected segment
   (uses `QStyleOptionTab::selectedPosition`).
 - Label: Medium at the tier size, centered, primary ink; white on an accent
-  segment; `25%` when disabled. Icons are drawn before the text.
+  segment; `25%` when disabled. Icons are drawn before the text (leading side,
+  RTL aware).
+- Close buttons: `SE_TabBarTabLeft/RightButton` allocate the space, the text
+  rect (and `CT_TabBarTab` width) subtracts it, and `PE_IndicatorTabClose` is
+  drawn as a rounded `x` glyph (subtle hover disc).
 - `PM_TabBarTabHSpace/VSpace/Overlap/BaseHeight/BaseOverlap` are 0 because
   `CT_TabBarTab` is fully computed by the module; `PE_FrameTabBarBase` draws
   nothing.
@@ -382,8 +411,10 @@ surfaces are:
   stroke, in the label ink. Used by tree views, headers, calendars, etc.
 - `PE_IndicatorBranch`: for `State_Children`, a right chevron when collapsed
   and a down chevron when `State_Open` (1.2px stroke at 12px or smaller,
-  1.5px otherwise). Non-branch states are left to the base style so item-view
-  check indicators keep working.
+  1.5px otherwise). The chevron is placed in a square against the item text:
+  trailing edge in LTR, leading edge in RTL (arrow direction flips in RTL).
+  Non-branch states are left to the base style so item-view check indicators
+  keep working.
 
 Standalone arrow `QToolButton`s are rendered by the existing button module
 (circular pill with chevron), documented as the nearest native widget.
@@ -430,6 +461,20 @@ responsibilities.
 Verification: `sidebarItemsMetricsRectsAndPainting` test and off-screen
 light/dark renders of a QTreeView sidebar with icons, selection and a
 disabled item.
+
+### Text fields and multi-line editors (`text-fields.md`)
+
+- Standalone framed `QLineEdit`s use the text field module: squircle panel,
+  focus ring + animated accent I-beam, tier metrics.
+- Surface: `QPalette::Base`, except in dark themes when Base is nearly black:
+  it is lifted with a `10%` neutral overlay (`WindowText` ink) so fields no
+  longer read as holes. Light themes stay white. `resolveSurfaceColor()` is
+  shared and also used by combo and spin boxes.
+- `QTextEdit` / `QPlainTextEdit` (multi-line editors) share the same material:
+  `PE_Frame` paints the rounded field, the viewport's own background fill is
+  disabled so the corners stay round, and the editor font (Medium, 13px) and
+  text/placeholder ink are synced through polish/unpolish. No I-beam override
+  is applied to multi-line editors.
 
 ### Colors (`colors.md`) - deferred
 

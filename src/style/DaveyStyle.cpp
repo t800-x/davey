@@ -16,9 +16,9 @@
 #include "style/controls/TextFieldStyle.h"
 #include "style/controls/ToggleAnimation.h"
 
-#include <QEvent>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
