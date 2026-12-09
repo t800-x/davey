@@ -207,6 +207,24 @@ QRect textRect(const QStyleOptionViewItem *item, const SidebarMetrics &m)
     return content;
 }
 
+const QWidget *effectiveWidget(const QStyleOption *option, const QWidget *widget)
+{
+    if (widget != nullptr) {
+        return widget;
+    }
+    if (option != nullptr) {
+        return qobject_cast<const QWidget *>(option->styleObject);
+    }
+    return nullptr;
+}
+
+// The sidebar treatment is for the file places panel; every other item view
+// (file lists, trees, tables) keeps the base style's selection appearance.
+bool isSidebarWidget(const QWidget *widget)
+{
+    return widget != nullptr && widget->inherits("KFilePlacesView");
+}
+
 } // namespace
 
 int sidebarPixelMetric(QStyle::PixelMetric metric,
@@ -214,8 +232,10 @@ int sidebarPixelMetric(QStyle::PixelMetric metric,
                        const QWidget *widget,
                        bool &handled)
 {
-    Q_UNUSED(option);
-    Q_UNUSED(widget);
+    if (!isSidebarWidget(effectiveWidget(option, widget))) {
+        handled = false;
+        return 0;
+    }
 
     switch (metric) {
     case QStyle::PM_TreeViewIndentation:
@@ -227,8 +247,16 @@ int sidebarPixelMetric(QStyle::PixelMetric metric,
     }
 }
 
-int sidebarStyleHint(QStyle::StyleHint hint, bool &handled)
+int sidebarStyleHint(QStyle::StyleHint hint,
+                     const QStyleOption *option,
+                     const QWidget *widget,
+                     bool &handled)
 {
+    if (!isSidebarWidget(effectiveWidget(option, widget))) {
+        handled = false;
+        return 0;
+    }
+
     switch (hint) {
     case QStyle::SH_ItemView_ShowDecorationSelected:
         handled = true;
@@ -258,7 +286,7 @@ QSize sidebarSizeFromContents(const QStyle *baseStyle,
     }
 
     const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-    if (item == nullptr) {
+    if (item == nullptr || !isSidebarWidget(effectiveWidget(option, widget))) {
         handled = false;
         return size;
     }
@@ -299,7 +327,7 @@ QRect sidebarSubElementRect(QStyle::SubElement element,
                             bool &handled)
 {
     const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-    if (item == nullptr) {
+    if (item == nullptr || !isSidebarWidget(effectiveWidget(option, widget))) {
         handled = false;
         return {};
     }
@@ -329,16 +357,19 @@ QRect sidebarSubElementRect(QStyle::SubElement element,
     }
 }
 
-void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
+bool drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
 {
     if (option == nullptr || painter == nullptr || option->rect.isEmpty()) {
-        return;
+        return false;
+    }
+    if (!isSidebarWidget(qobject_cast<const QWidget *>(option->styleObject))) {
+        return false;
     }
 
     const bool selected = (option->state & QStyle::State_Selected) != 0;
     const bool hovered = (option->state & QStyle::State_MouseOver) != 0;
     if (!selected && !hovered) {
-        return;
+        return true;
     }
 
     const bool enabled = (option->state & QStyle::State_Enabled) != 0;
@@ -352,8 +383,9 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
     }
 
     const QRectF pillRect = QRectF(option->rect).adjusted(
-        kPillInsetX, kPillInsetY, -kPillInsetX, -kPillInsetY);    if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
-        return;
+        kPillInsetX, kPillInsetY, -kPillInsetX, -kPillInsetY);
+    if (pillRect.width() <= 0.0 || pillRect.height() <= 0.0) {
+        return true;
     }
 
     painter->save();
@@ -362,16 +394,18 @@ void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter)
     painter->fillPath(smoothRoundedRectPath(pillRect, 6.0, kSquircleSmoothing),
                       withAlpha(overlay, alpha));
     painter->restore();
+    return true;
 }
 
-void drawSidebarItem(const QStyle *style,
+bool drawSidebarItem(const QStyle *style,
                      const QStyleOption *option,
                      QPainter *painter,
                      const QWidget *widget)
 {
     const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-    if (item == nullptr || painter == nullptr) {
-        return;
+    if (item == nullptr || painter == nullptr
+        || !isSidebarWidget(effectiveWidget(option, widget))) {
+        return false;
     }
 
     const SidebarMetrics &m = metricsFor(resolveTier(item, widget));
@@ -453,6 +487,7 @@ void drawSidebarItem(const QStyle *style,
     }
 
     painter->restore();
+    return true;
 }
 
 } // namespace davey::controls

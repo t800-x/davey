@@ -26,10 +26,19 @@
 #include <QStyleOptionTab>
 #include <QStyleOptionViewItem>
 #include <QTabBar>
+#include <QListView>
+#include <QTreeView>
 #include <QTextEdit>
 #include <QPlainTextEdit>
 #include <QTimer>
 #include <QtTest>
+
+// Dolphin's places panel (KFilePlacesView) is the widget the sidebar
+// treatment is meant for.
+class KFilePlacesView : public QListView
+{
+    Q_OBJECT
+};
 
 class DaveyStyleTest : public QObject
 {
@@ -758,10 +767,11 @@ private Q_SLOTS:
     void sidebarItemsMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;
-        QCOMPARE(style.pixelMetric(QStyle::PM_TreeViewIndentation), 12);
-        QCOMPARE(style.styleHint(QStyle::SH_ItemView_ShowDecorationSelected), 1);
 
-        QWidget host;
+        KFilePlacesView host;
+        QCOMPARE(style.pixelMetric(QStyle::PM_TreeViewIndentation, nullptr, &host), 12);
+        QCOMPARE(style.styleHint(QStyle::SH_ItemView_ShowDecorationSelected, nullptr, &host), 1);
+
         QStyleOptionViewItem option;
         option.initFrom(&host);
         option.rect = QRect(0, 0, 240, 32);
@@ -793,6 +803,40 @@ private Q_SLOTS:
         painter.end();
         QVERIFY(!canvas.isNull());
         QVERIFY(canvas.toImage().pixelColor(120, 16).alpha() > 0);
+
+        // The places delegate paints the pill without passing the widget; the
+        // option's styleObject identifies the view.
+        QStyleOptionViewItem panelOption(option);
+        panelOption.state |= QStyle::State_Selected;
+        QPixmap panel(panelOption.rect.size());
+        panel.fill(Qt::transparent);
+        {
+            QPainter panelPainter(&panel);
+            style.drawPrimitive(QStyle::PE_PanelItemViewItem, &panelOption, &panelPainter, nullptr);
+        }
+        const QColor placesPill = panel.toImage().pixelColor(120, 16);
+        QVERIFY(placesPill.alpha() > 0);
+
+        // Ordinary item views keep the base style's selection look.
+        QTreeView plainView;
+        QStyleOptionViewItem plainOption(option);
+        plainOption.initFrom(&plainView);
+        plainOption.rect = QRect(0, 0, 240, 32);
+        QCOMPARE(style.pixelMetric(QStyle::PM_TreeViewIndentation, nullptr, &plainView),
+                 style.baseStyle()->pixelMetric(QStyle::PM_TreeViewIndentation, nullptr, &plainView));
+        QCOMPARE(style.sizeFromContents(QStyle::CT_ItemViewItem, &plainOption, QSize(40, 16), &plainView),
+                 style.baseStyle()->sizeFromContents(QStyle::CT_ItemViewItem, &plainOption,
+                                                     QSize(40, 16), &plainView));
+
+        QStyleOptionViewItem plainPanelOption(plainOption);
+        plainPanelOption.state |= QStyle::State_Selected;
+        QPixmap plainPanel(plainPanelOption.rect.size());
+        plainPanel.fill(Qt::transparent);
+        {
+            QPainter plainPainter(&plainPanel);
+            style.drawPrimitive(QStyle::PE_PanelItemViewItem, &plainPanelOption, &plainPainter, nullptr);
+        }
+        QVERIFY(plainPanel.toImage().pixelColor(120, 16) != placesPill);
     }
 
     void colorWellSizingAndPainting()

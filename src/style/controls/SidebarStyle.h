@@ -15,7 +15,10 @@ int sidebarPixelMetric(QStyle::PixelMetric metric,
                        const QWidget *widget,
                        bool &handled);
 
-int sidebarStyleHint(QStyle::StyleHint hint, bool &handled);
+int sidebarStyleHint(QStyle::StyleHint hint,
+                     const QStyleOption *option,
+                     const QWidget *widget,
+                     bool &handled);
 
 QSize sidebarSizeFromContents(const QStyle *baseStyle,
                               QStyle::ContentsType type,
@@ -29,9 +32,9 @@ QRect sidebarSubElementRect(QStyle::SubElement element,
                             const QWidget *widget,
                             bool &handled);
 
-void drawSidebarItemPanel(const QStyleOption *option, QPainter *painter);
+bool drawSidebarItemPanel(const QStyleOption *option, QPainter *painter);
 
-void drawSidebarItem(const QStyle *style,
+bool drawSidebarItem(const QStyle *style,
                      const QStyleOption *option,
                      QPainter *painter,
                      const QWidget *widget);

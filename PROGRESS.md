@@ -434,6 +434,11 @@ light and dark.
 
 ### Sidebars (`sidebars.md`) - item views
 
+Scope: the item-view treatment applies to the file places panel
+(`KFilePlacesView`, matched by class name so no KIO dependency is needed).
+Every other item view (file lists, trees, tables) is left entirely to the base
+style, so Dolphin's file selection keeps its normal appearance.
+
 Per-tier row metrics:
 
 | tier | row | label | leading icon | left pad |

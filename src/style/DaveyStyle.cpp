@@ -333,7 +333,7 @@ int DaveyStyle::styleHint(StyleHint hint,
         return value;
     }
 
-    value = controls::sidebarStyleHint(hint, handled);
+    value = controls::sidebarStyleHint(hint, option, widget, handled);
     if (handled) {
         return value;
     }
@@ -566,7 +566,10 @@ void DaveyStyle::drawPrimitive(PrimitiveElement element,
         controls::drawTabBarCloseButton(option, painter, widget);
         return;
     case PE_PanelItemViewItem:
-        controls::drawSidebarItemPanel(option, painter);
+        if (controls::drawSidebarItemPanel(option, painter)) {
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
         return;
     case PE_IndicatorItemViewItemCheck:
         controls::drawCheckBoxIndicator(option, painter, widget);
@@ -668,7 +671,10 @@ void DaveyStyle::drawControl(ControlElement element,
         controls::drawTabBarTabLabel(this, option, painter, widget);
         return;
     case CE_ItemViewItem:
-        controls::drawSidebarItem(this, option, painter, widget);
+        if (controls::drawSidebarItem(this, option, painter, widget)) {
+            return;
+        }
+        QProxyStyle::drawControl(element, option, painter, widget);
         return;
     case CE_FocusFrame:
         if (controls::drawTextFieldFocusFrame(this, option, painter, widget)) {
