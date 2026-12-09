@@ -1330,7 +1330,9 @@ QRect textFieldSubElementRect(const QStyle *style,
     }
 
     const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
-    if (frame == nullptr || frame->lineWidth <= 0) {
+    if (frame == nullptr
+        || (frame->lineWidth <= 0
+            && qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr)) {
         return {};
     }
 
@@ -1370,13 +1372,21 @@ bool drawTextFieldPanel(const QStyleOption *option,
         return false;
     }
 
-    if (frame->lineWidth <= 0) {
+    const bool isLineEdit = qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr;
+
+    // A frameless line edit stays flat, but custom widgets that paint a line
+    // edit panel (e.g. KUrlNavigator) report lineWidth 0 from the base style;
+    // they still want the rounded field and border.
+    if (frame->lineWidth <= 0 && isLineEdit) {
         painter->fillRect(frame->rect, frame->palette.brush(QPalette::Base));
         return true;
     }
 
-    const TextFieldMetrics metrics =
-        qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr
+    // Custom widgets that paint a line-edit panel have no text-field size of
+    // their own; give them the regular text field metrics so their corners
+    // match standard text fields. Real line edits follow the height-based
+    // size tiers.
+    const TextFieldMetrics metrics = isLineEdit
         ? metricsFor(option, effectiveWidget)
         : metricsTable(TextFieldSize::Regular);
     const QRectF bounds(frame->rect);

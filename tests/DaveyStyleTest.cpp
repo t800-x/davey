@@ -255,7 +255,8 @@ private Q_SLOTS:
         QStyleOptionFrame option;
         option.initFrom(&host);
         option.rect = QRect(0, 0, 200, 40);
-        option.lineWidth = 1;
+        // KUrlNavigator gets 0 from the base style's PM_DefaultFrameWidth.
+        option.lineWidth = 0;
 
         QPixmap canvas(option.rect.size());
         canvas.fill(Qt::transparent);

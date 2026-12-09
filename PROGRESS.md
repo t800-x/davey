@@ -495,7 +495,9 @@ disabled item.
 - Widgets that paint a line-edit panel without being a `QLineEdit` (e.g.
   Dolphin's `KUrlNavigator`, which calls `PE_PanelLineEdit` with a
   `QStyleOptionFrame`) get the regular text field metrics, so their corners
-  and border match standard text fields regardless of their height.
+  and border match standard text fields regardless of their height. When the
+  base style reports `lineWidth == 0` for such a widget, a 1px field is drawn
+  anyway (a frameless `QLineEdit` stays flat).
 - The accent I-beam is positioned with the same contents inset as the drawn
   text (`SE_LineEditContents`), so it sits exactly after the character
   instead of trailing it.
