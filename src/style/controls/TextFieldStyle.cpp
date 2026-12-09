@@ -1334,7 +1334,14 @@ QRect textFieldSubElementRect(const QStyle *style,
         return {};
     }
 
-    const TextFieldMetrics metrics = metricsFor(option, effectiveWidget);
+    // Custom widgets that paint a line-edit panel (e.g. KUrlNavigator) have no
+    // text-field size of their own; give them the regular text field metrics so
+    // their corners match standard text fields. Real line edits follow the
+    // height-based size tiers.
+    const TextFieldMetrics metrics =
+        qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr
+        ? metricsFor(option, effectiveWidget)
+        : metricsTable(TextFieldSize::Regular);
     const int leftInset = qMax(0, metrics.leftPad - 2);
     const int rightInset = qMax(0, metrics.rightPad - 2);
     const QRect contentsRect = frame->rect.adjusted(leftInset, 1, -rightInset, -1);
@@ -1368,7 +1375,10 @@ bool drawTextFieldPanel(const QStyleOption *option,
         return true;
     }
 
-    const TextFieldMetrics metrics = metricsFor(option, effectiveWidget);
+    const TextFieldMetrics metrics =
+        qobject_cast<const QLineEdit *>(effectiveWidget) != nullptr
+        ? metricsFor(option, effectiveWidget)
+        : metricsTable(TextFieldSize::Regular);
     const QRectF bounds(frame->rect);
     if (bounds.width() <= 2.0 || bounds.height() <= 2.0) {
         return true;

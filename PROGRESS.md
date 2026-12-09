@@ -492,6 +492,10 @@ disabled item.
 - Editable combo boxes and spin boxes: the embedded `QLineEdit` does not paint
   its own panel or frame anymore, so the rounded field and border drawn by the
   owning combo/spin module show through instead of a square, borderless patch.
+- Widgets that paint a line-edit panel without being a `QLineEdit` (e.g.
+  Dolphin's `KUrlNavigator`, which calls `PE_PanelLineEdit` with a
+  `QStyleOptionFrame`) get the regular text field metrics, so their corners
+  and border match standard text fields regardless of their height.
 - The accent I-beam is positioned with the same contents inset as the drawn
   text (`SE_LineEditContents`), so it sits exactly after the character
   instead of trailing it.

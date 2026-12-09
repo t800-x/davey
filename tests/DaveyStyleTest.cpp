@@ -246,6 +246,31 @@ private Q_SLOTS:
         QCOMPARE(qAlpha(image.pixel(0, 0)), 0);
     }
 
+    void customLineEditPanels()
+    {
+        davey::DaveyStyle style;
+        QWidget host;
+        host.resize(200, 40);
+
+        QStyleOptionFrame option;
+        option.initFrom(&host);
+        option.rect = QRect(0, 0, 200, 40);
+        option.lineWidth = 1;
+
+        QPixmap canvas(option.rect.size());
+        canvas.fill(Qt::transparent);
+        {
+            QPainter painter(&canvas);
+            style.drawPrimitive(QStyle::PE_PanelLineEdit, &option, &painter, &host);
+        }
+        const QImage image = canvas.toImage();
+        // A custom widget (e.g. KUrlNavigator) gets the regular text field
+        // metrics, so a tall widget keeps the 6px corner radius instead of
+        // picking the XL tier.
+        QVERIFY(qAlpha(image.pixel(2, 2)) > 0);
+        QVERIFY(qAlpha(image.pixel(100, 20)) > 0);
+    }
+
     void checkBoxMetricsRectsAndPainting()
     {
         davey::DaveyStyle style;
